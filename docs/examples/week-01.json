@@ -1,0 +1,83 @@
+{
+  "week": 1,
+  "start_date": "2026-12-21",
+  "end_date": "2026-12-27",
+  "title": "Week 1: Base building",
+  "notes": "Easy start. Keep knee pain at 3 or below; swap lunges for step ups if it climbs.",
+  "targets": { "calories": 1900, "protein_g": 150, "carbs_g": 180, "fat_g": 60, "steps": 9000 },
+  "days": [
+    {
+      "date": "2026-12-21",
+      "focus": "Lower strength",
+      "sessions": [
+        {
+          "title": "Lower body A",
+          "type": "strength",
+          "duration_min": 60,
+          "exercises": [
+            { "name": "Goblet squat", "sets": 4, "reps": 10, "weight": 35, "rest": "90 s" },
+            { "name": "Romanian deadlift", "sets": 3, "reps": 10, "weight": 65 },
+            { "name": "Step ups", "sets": 3, "reps": "8 each leg", "notes": "Slow on the way down" },
+            { "name": "Plank", "sets": 3, "time": "40 s" }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "focus": "Run and erg",
+      "sessions": [
+        {
+          "title": "Zone 2 run",
+          "type": "run",
+          "duration_min": 35,
+          "exercises": [{ "name": "Easy run", "distance": "3 mi", "notes": "Conversational pace" }]
+        },
+        {
+          "title": "SkiErg intervals",
+          "type": "conditioning",
+          "exercises": [{ "name": "SkiErg", "sets": 6, "distance": "250 m", "rest": "60 s" }]
+        }
+      ]
+    },
+    {
+      "date": "2026-12-23",
+      "focus": "Upper strength",
+      "sessions": [
+        {
+          "title": "Upper body A",
+          "type": "strength",
+          "exercises": [
+            { "name": "Dumbbell bench press", "sets": 4, "reps": 8, "weight": 30 },
+            { "name": "Lat pulldown", "sets": 3, "reps": 10, "weight": 70 },
+            { "name": "Seated row", "sets": 3, "reps": 12, "weight": 60 },
+            { "name": "Lateral raise", "sets": 3, "reps": 15, "weight": 10 }
+          ]
+        }
+      ]
+    },
+    { "date": "2026-12-24", "focus": "Rest", "rest": true, "notes": "Walk 30 minutes if you feel like it." },
+    {
+      "date": "2026-12-25",
+      "focus": "HYROX stations with Angel",
+      "sessions": [
+        {
+          "title": "Partner stations",
+          "type": "hyrox",
+          "exercises": [
+            { "name": "Sled push", "sets": 4, "distance": "25 m", "weight": 90 },
+            { "name": "Wall balls", "sets": 4, "reps": 20, "weight": "14 lb ball" },
+            { "name": "Farmers carry", "sets": 4, "distance": "50 m", "weight": 35 }
+          ]
+        }
+      ],
+      "targets": { "calories": 2100, "carbs_g": 220 }
+    },
+    {
+      "date": "2026-12-26",
+      "focus": "Long easy run",
+      "sessions": [{ "title": "Long run", "type": "run", "duration_min": 50, "exercises": [{ "name": "Easy run", "distance": "4.5 mi" }] }]
+    },
+    { "date": "2026-12-27", "focus": "Rest and Sunday check-in", "rest": true }
+  ]
+}

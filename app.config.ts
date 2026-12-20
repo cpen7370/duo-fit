@@ -1,5 +1,11 @@
 import type { ExpoConfig } from 'expo/config';
 
+// Public Supabase values. The anon key is meant to ship inside the app; the
+// database's row level security rules decide what each person can read or change.
+const SUPABASE_URL = 'https://mskhzkhkaiszvcaxrbbf.supabase.co';
+const SUPABASE_ANON_KEY =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1za2h6a2hrYWlzenZjYXhyYmJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3ODUxMTQsImV4cCI6MjExMzM2MTExNH0.nYSUGnBxGaB9Jpsmw5tXJgLyOIvu_rUKVs3jsNB-b3k';
+
 // Web builds for GitHub Pages live under /<repo-name>. Set EXPO_BASE_URL when exporting.
 const baseUrl = process.env.EXPO_BASE_URL || '';
 
@@ -42,8 +48,8 @@ const config: ExpoConfig = {
   ],
   experiments: { baseUrl },
   extra: {
-    supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
-    supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+    supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL || SUPABASE_URL,
+    supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || SUPABASE_ANON_KEY,
   },
 };
 

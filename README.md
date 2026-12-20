@@ -38,13 +38,11 @@ The free plan pauses a project after about a week with no activity. Logging some
 
 ### 2. GitHub (code, web app and APK)
 
-1. In this repository open **Settings > Secrets and variables > Actions > Variables** and add two repository variables:
-   - `SUPABASE_URL`: the Project URL
-   - `SUPABASE_ANON_KEY`: the anon public key
-2. Open **Settings > Pages** and set **Source** to **GitHub Actions**. (GitHub Pages is free for public repositories.)
-3. Open **Actions**, choose **Web app (GitHub Pages)**, and press **Run workflow**. It also runs on every push to `main`.
-4. When it finishes, the web app is at `https://<your-github-username>.github.io/<repo-name>/`.
-5. Open **Actions > Android APK > Run workflow**. In about 15 minutes a new release appears under **Releases** with `duo-fit.apk` attached.
+The project's Supabase URL and anon key are already in `app.config.ts`, so the builds need no settings. (To point a build at a different Supabase project, add repository variables `SUPABASE_URL` and `SUPABASE_ANON_KEY` under **Settings > Secrets and variables > Actions > Variables**.)
+
+1. Every push to `main` runs **Web app (GitHub Pages)**, which publishes the app to the `gh-pages` branch. If the site does not appear, open **Settings > Pages** and set the source to **Deploy from a branch**, branch `gh-pages`, folder `/ (root)`.
+2. The web app is at `https://<your-github-username>.github.io/<repo-name>/` (here: https://cpen7370.github.io/duo-fit/).
+3. Pushing a tag such as `v1.0.1` (or **Actions > Android APK > Run workflow**) builds the APK. In about 15 minutes a new release appears under **Releases** with `duo-fit.apk` attached.
 
 Optional, for smooth Android updates: Android only installs an update over the old app if both are signed with the same key. Without a saved key you can still update by uninstalling the old app first (your data lives in Supabase, so nothing is lost; just sign in again). To save a key once, run this on any computer with Java, then add the output as a repository **secret** named `ANDROID_KEYSTORE_BASE64`:
 

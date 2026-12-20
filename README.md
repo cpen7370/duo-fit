@@ -42,7 +42,7 @@ The project's Supabase URL and anon key are already in `app.config.ts`, so the b
 
 1. Every push to `main` runs **Web app (GitHub Pages)**, which publishes the app to the `gh-pages` branch. If the site does not appear, open **Settings > Pages** and set the source to **Deploy from a branch**, branch `gh-pages`, folder `/ (root)`.
 2. The web app is at `https://<your-github-username>.github.io/<repo-name>/` (here: https://cpen7370.github.io/duo-fit/).
-3. Pushing a tag such as `v1.0.1` (or **Actions > Android APK > Run workflow**) builds the APK. In about 15 minutes a new release appears under **Releases** with `duo-fit.apk` attached.
+3. Pushing to the `release` branch, pushing a tag such as `v1.0.1`, or **Actions > Android APK > Run workflow** builds the APK. In about 15 minutes a new release appears under **Releases** with `duo-fit.apk` attached.
 
 Optional, for smooth Android updates: Android only installs an update over the old app if both are signed with the same key. Without a saved key you can still update by uninstalling the old app first (your data lives in Supabase, so nothing is lost; just sign in again). To save a key once, run this on any computer with Java, then add the output as a repository **secret** named `ANDROID_KEYSTORE_BASE64`:
 

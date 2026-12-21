@@ -10,7 +10,7 @@ import { parsePlan, Plan, PlanError } from '../lib/plan';
 import { nice, rangeLabel, today } from '../lib/dates';
 import type { PlanRow } from '../lib/types';
 import { Body, Button, C, Card, ErrorText, Field, H2, ListItem, Pill, Row, Screen, Sub } from '../components/ui';
-import { PlanDayCard } from '../components/PlanDayCard';
+import { PlanDayCard, PlanGuidance } from '../components/PlanDayCard';
 
 export default function Plans() {
   const { userId } = useAuth();
@@ -123,6 +123,7 @@ export default function Plans() {
           {preview.days.map((d) => (
             <PlanDayCard key={d.date} day={d} canLog={false} title={nice(d.date)} />
           ))}
+          <PlanGuidance guidance={preview.guidance} />
         </Card>
       ) : null}
 
@@ -141,6 +142,7 @@ export default function Plans() {
               {p.data.days.map((d) => (
                 <PlanDayCard key={d.date} day={d} canLog title={nice(d.date)} />
               ))}
+              <PlanGuidance guidance={p.data.guidance} />
               <Button kind="danger" small title="Delete plan" onPress={() => remove(p)} style={{ alignSelf: 'flex-start' }} />
             </>
           ) : null}

@@ -6,7 +6,7 @@ import { getPlanFor, getRecentWorkouts } from '../../lib/api';
 import { nice, rangeLabel, today, weekStart } from '../../lib/dates';
 import type { PlanRow, Workout } from '../../lib/types';
 import { Button, C, Card, Empty, ErrorText, H1, H2, ListItem, Row, Screen, Sub } from '../../components/ui';
-import { PlanDayCard } from '../../components/PlanDayCard';
+import { PlanDayCard, PlanGuidance } from '../../components/PlanDayCard';
 import { PainPills, workoutSubtitle } from '../../components/WorkoutBits';
 
 export default function Train() {
@@ -46,6 +46,7 @@ export default function Train() {
           {upcoming.map((d) => (
             <PlanDayCard key={d.date} day={d} canLog title={d.date === t ? `Today, ${nice(d.date)}` : nice(d.date)} />
           ))}
+          <PlanGuidance guidance={data.plan.data.guidance} />
         </>
       ) : null}
 

@@ -58,12 +58,12 @@ export default function WorkoutScreen() {
             setKind((WORKOUT_KINDS as readonly string[]).includes(k) ? (k as Kind) : /run/.test(k) ? 'run' : /hyrox|sled|wall/.test(k) ? 'hyrox' : 'strength');
             if (ps.duration_min) setDuration(String(ps.duration_min));
             setExercises(
-              ps.exercises.map((e) => {
+              ps.exercises.filter((e) => !e.warmup).map((e) => {
                 const n = Math.min(Math.max(Number(e.sets) || 1, 1), 10);
                 return {
                   name: e.name,
                   sets: Array.from({ length: n }, () => ({
-                    reps: e.reps !== undefined ? String(e.reps) : '',
+                    reps: typeof e.reps === 'number' || /^\d+$/.test(String(e.reps ?? '')) ? String(e.reps) : '',
                     weight: typeof e.weight === 'number' ? String(e.weight) : '',
                     time: e.time ?? '',
                   })),

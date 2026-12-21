@@ -19,11 +19,19 @@ export function PlanDayCard({ day, canLog, title }: { day: PlanDay; canLog: bool
             {s.duration_min ? `  ·  ${s.duration_min} min` : ''}
           </Text>
           {s.exercises.map((e, j) => (
-            <Text key={j} style={{ color: C.text, marginTop: 4 }}>
+            <React.Fragment key={j}>
+            {e.group && e.group !== s.exercises[j - 1]?.group ? (
+              <View style={{ marginTop: 10 }}>
+                <Text style={{ color: C.primary, fontWeight: '700' }}>{e.group}</Text>
+                {e.group_notes ? <Sub>{e.group_notes}</Sub> : null}
+              </View>
+            ) : null}
+            <Text style={{ color: C.text, marginTop: 4 }}>
               • {e.name}
               {describeExercise(e) ? <Text style={{ color: C.sub }}>{`  ${describeExercise(e)}`}</Text> : null}
               {e.notes ? <Text style={{ color: C.sub }}>{`\n   ${e.notes}`}</Text> : null}
             </Text>
+            </React.Fragment>
           ))}
           {s.notes ? <Sub style={{ marginTop: 4 }}>{s.notes}</Sub> : null}
           {canLog ? (
@@ -38,6 +46,23 @@ export function PlanDayCard({ day, canLog, title }: { day: PlanDay; canLog: bool
         </View>
       ))}
       {day.notes ? <Sub style={{ marginTop: 8 }}>{day.notes}</Sub> : null}
+    </Card>
+  );
+}
+
+export function PlanGuidance({ guidance }: { guidance?: { title: string; items: string[] }[] }) {
+  if (!guidance?.length) return null;
+  return (
+    <Card>
+      <H2>Coach notes</H2>
+      {guidance.map((g, i) => (
+        <View key={i} style={{ marginTop: 10 }}>
+          <Text style={{ color: C.primary, fontWeight: '700' }}>{g.title}</Text>
+          {g.items.map((t, j) => (
+            <Text key={j} style={{ color: C.text, marginTop: 3 }}>• {t}</Text>
+          ))}
+        </View>
+      ))}
     </Card>
   );
 }

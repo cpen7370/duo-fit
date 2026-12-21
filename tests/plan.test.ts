@@ -55,3 +55,35 @@ test('removes em dashes from visible text', () => {
 test('describes exercises', () => {
   assert.equal(describeExercise({ name: 'x', sets: 4, reps: 10, weight: 35, rest: '90 s' }), '4 x 10, 35 lb, rest 90 s');
 });
+
+test('reads the coach blocks format with day types and guidance', () => {
+  const p = parsePlan({
+    week: 2,
+    start_date: '2026-12-28',
+    nutrition: { targets: { training_day: { calories: 2100, protein_g: 150 }, rest_day: { calories: 1900, protein_g: 150 } } },
+    days: [
+      {
+        date: '2026-12-28', title: 'Lower body', day_type: 'training', nutrition_day: 'training_day', est_minutes: 60, focus: ['strength'],
+        blocks: [
+          { name: 'Warm up', warmup: true, exercises: [{ name: 'Bike', duration_sec: 300 }] },
+          { name: 'Main', notes: 'Stop if knee pain goes over 3', exercises: [{ name: 'Split squat', sets: 3, reps: 10, per_side: true, load: '20 lb', swap: 'Step up' }] },
+        ],
+      },
+      { date: '2026-12-29', title: 'Rest', day_type: 'rest', nutrition_day: 'rest_day' },
+    ],
+    pain_rules: ['Keep knee pain at 3 or below'],
+  }, 'week-02.json');
+  const d = p.days[0];
+  assert.equal(d.sessions.length, 1);
+  assert.equal(d.sessions[0].title, 'Lower body');
+  assert.equal(d.sessions[0].duration_min, 60);
+  const [warm, main] = d.sessions[0].exercises;
+  assert.equal(warm.warmup, true);
+  assert.equal(warm.time, '5 min');
+  assert.equal(main.group, 'Main');
+  assert.equal(main.weight, '20 lb');
+  assert.match(main.notes ?? '', /Swap: Step up/);
+  assert.equal(d.targets?.calories, 2100);
+  assert.equal(p.days[1].rest, true);
+  assert.equal(p.days[1].targets?.calories, 1900);
+});

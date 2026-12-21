@@ -13,6 +13,11 @@ export type PlanExercise = {
   distance?: string;
   rest?: string;
   notes?: string;
+  /** Section heading within a day, like "Warm up" or "Lower A". */
+  group?: string;
+  /** Notes for the whole section, on the first exercise of the section. */
+  group_notes?: string;
+  warmup?: boolean;
 };
 
 export type PlanSession = {
@@ -43,6 +48,8 @@ export type Plan = {
   title: string;
   notes?: string;
   targets?: Targets;
+  /** Coach notes for the week: pain rules, food approach, sleep and so on. */
+  guidance?: { title: string; items: string[] }[];
   days: PlanDay[];
 };
 
@@ -80,28 +87,134 @@ function parseTargets(v: unknown): Targets | undefined {
   return Object.keys(t).length ? t : undefined;
 }
 
-function parseExercise(v: unknown): PlanExercise | null {
-  if (typeof v === 'string') return { name: clean(v)! };
+/** 300 -> "5 min", 90 -> "90 s", 150 -> "2 min 30 s" */
+export function secondsText(v: unknown): string | undefined {
+  const n = num(v);
+  if (n === undefined) return clean(str(v));
+  if (n < 120 && n % 60 !== 0) return `${n} s`;
+  const m = Math.floor(n / 60);
+  const r = Math.round(n % 60);
+  return r ? `${m} min ${r} s` : `${m} min`;
+}
+
+function parseExercise(v: unknown, group?: string, warmup = false): PlanExercise | null {
+  if (typeof v === 'string') return { name: clean(v)!, group, warmup: warmup || undefined };
   if (!isObj(v)) return null;
   const name = str(pick(v, ['name', 'exercise', 'movement', 'title']));
   if (!name) return null;
-  return {
+  let reps = numOrStr(pick(v, ['reps', 'rep', 'repetitions']));
+  if (reps !== undefined && v.per_side === true) reps = `${reps} each side`;
+  const distM = num(v.distance_m);
+  let distance = distM !== undefined ? `${distM} m` : clean(str(pick(v, ['distance', 'dist'])));
+  if (distance && typeof reps === 'string' && reps.replace(/\s/g, '') === distance.replace(/\s/g, '')) distance = undefined;
+  const effort = clean(str(pick(v, ['effort', 'intensity', 'rpe'])));
+  const notes = clean(str(pick(v, ['notes', 'note', 'cue', 'cues'])));
+  const swap = clean(str(pick(v, ['swap', 'alternative', 'sub'])));
+  const noteText = [effort && `Effort: ${effort}`, notes, swap && `Swap: ${swap}`].filter(Boolean).join('. ').replace(/\.\./g, '.');
+  const ex: PlanExercise = {
     name: clean(name)!,
     sets: numOrStr(pick(v, ['sets', 'rounds'])),
-    reps: numOrStr(pick(v, ['reps', 'rep', 'repetitions'])),
+    reps,
     weight: numOrStr(pick(v, ['weight', 'load', 'weight_lb', 'weight_kg'])),
-    time: clean(str(pick(v, ['time', 'duration']))),
-    distance: clean(str(pick(v, ['distance', 'dist']))),
-    rest: clean(str(pick(v, ['rest', 'rest_sec', 'rest_time']))),
-    notes: clean(str(pick(v, ['notes', 'note', 'cue', 'cues']))),
+    time: v.duration_sec !== undefined && v.duration_sec !== null ? secondsText(v.duration_sec) : clean(str(pick(v, ['time', 'duration']))),
+    distance,
+    rest: v.rest_sec !== undefined && v.rest_sec !== null ? secondsText(v.rest_sec) : clean(str(pick(v, ['rest', 'rest_time']))),
+    notes: noteText || undefined,
+    group,
+    warmup: warmup || undefined,
   };
+  if (typeof ex.weight === 'string') ex.weight = clean(ex.weight);
+  (Object.keys(ex) as (keyof PlanExercise)[]).forEach((k) => ex[k] === undefined && delete ex[k]);
+  return ex;
+}
+
+/** Days written as blocks (warm up, run walk, strength...) become one session with grouped exercises. */
+function sessionFromBlocks(d: Obj, blocks: unknown[], title: string): PlanSession | null {
+  const exercises: PlanExercise[] = [];
+  blocks.forEach((b) => {
+    if (!isObj(b)) return;
+    const group = clean(str(pick(b, ['name', 'title', 'block'])));
+    const warm = /warm/i.test(String(b.type ?? '')) || /warm/i.test(group ?? '');
+    const list = pick(b, ['exercises', 'items', 'movements']);
+    const parsed = (Array.isArray(list) ? list : []).map((e) => parseExercise(e, group, warm)).filter(Boolean) as PlanExercise[];
+    const gn = clean(str(b.notes));
+    if (parsed.length && gn) parsed[0].group_notes = gn;
+    exercises.push(...parsed);
+  });
+  if (!exercises.length) return null;
+  const focus = Array.isArray(d.focus) ? d.focus.map(String).join(' ') : String(d.focus ?? '');
+  const kind = /hyrox/.test(focus) ? 'hyrox' : /strength|bodyweight/.test(focus) ? 'strength' : /run/.test(focus) ? 'run' : undefined;
+  return { title, kind, duration_min: num(pick(d, ['est_minutes', 'duration_min', 'minutes'])), exercises };
+}
+
+/** Week nutrition written as { targets: { training_day: {..., applies_to: [dates]}, rest_day: {...} } }. */
+function nutritionFor(raw: Obj, date: string, dayKind?: string): Targets | undefined {
+  const n = pick(raw, ['nutrition', 'targets', 'macros']);
+  if (!isObj(n)) return undefined;
+  const tg = isObj(n.targets) ? n.targets : n;
+  if (parseTargets(tg)) return undefined; // plain week targets are handled as week targets
+  for (const v of Object.values(tg)) {
+    if (isObj(v) && Array.isArray(v.applies_to) && v.applies_to.includes(date)) return parseTargets(v);
+  }
+  if (dayKind) return parseTargets(tg[`${dayKind}_day`]) ?? parseTargets(tg[dayKind]);
+  return undefined;
+}
+
+function weekTargets(raw: Obj): Targets | undefined {
+  const n = pick(raw, ['targets', 'nutrition', 'macros']);
+  if (!isObj(n)) return undefined;
+  return parseTargets(n) ?? (isObj(n.targets) ? parseTargets(n.targets) : undefined);
+}
+
+function strings(v: unknown): string[] {
+  return (Array.isArray(v) ? v : [v]).filter((x) => typeof x === 'string' && x.trim()).map((x) => clean(x as string)!);
+}
+
+function targetText(t?: Targets) {
+  if (!t) return '';
+  return [t.calories && `${t.calories} calories`, t.protein && `protein ${t.protein} g`, t.carbs && `carbs ${t.carbs} g`, t.fat && `fat ${t.fat} g`].filter(Boolean).join(', ');
+}
+
+function parseGuidance(raw: Obj): Plan['guidance'] {
+  const out: { title: string; items: string[] }[] = [];
+  const add = (title: string, items: string[]) => items.length && out.push({ title, items });
+  const pr = isObj(raw.pain_rules) ? raw.pain_rules : undefined;
+  if (pr) add(`Knee and back rules${num(pr.knee_limit_during) !== undefined ? `, keep knee pain at ${pr.knee_limit_during} or less` : ''}`, strings(pr.rules));
+  const n = isObj(raw.nutrition) ? raw.nutrition : undefined;
+  if (n) {
+    const items = strings(n.approach);
+    if (isObj(n.targets)) {
+      for (const [k, v] of Object.entries(n.targets)) {
+        const t = parseTargets(v);
+        if (t) items.push(`${k.replace(/_day$/, ' days').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}: ${targetText(t)}`);
+      }
+    }
+    if (n.protein_per_meal_g) items.push(`Protein per meal: ${clean(String(n.protein_per_meal_g))}${num(n.protein_per_meal_g) !== undefined ? ' g' : ''}`);
+    if (n.water_liters) items.push(`Water: ${clean(String(n.water_liters))}${num(n.water_liters) !== undefined ? ' liters a day' : ''}`);
+    items.push(...strings([n.adjust_rule, n.tracking, n.sweet_cravings, n.holiday]));
+    add('Food this week', items);
+    const sd = isObj(n.sample_day) ? n.sample_day : undefined;
+    if (sd && Array.isArray(sd.meals)) {
+      const meals = sd.meals
+        .filter(isObj)
+        .map((m) => `${clean(String(m.name ?? 'Meal'))}: ${strings(m.items).join(', ')}${num(m.kcal) ? ` (${num(m.kcal)} calories, ${num(m.protein_g) ?? 0} g protein)` : ''}`);
+      add('Sample day of eating', [...meals, ...strings([sd.rest_day_change, sd.notes])]);
+    }
+  }
+  add('Cardio', strings(raw.cardio_notes));
+  const sl = isObj(raw.sleep) ? raw.sleep : undefined;
+  if (sl) add('Sleep', [...(num(sl.target_hours) ? [`Aim for ${sl.target_hours} hours a night.`] : []), ...strings(sl.habits)]);
+  const ci = isObj(raw.check_in) ? raw.check_in : undefined;
+  if (ci) add('Sunday check-in', strings([ci.when && `When: ${ci.when}`]));
+  add('Health', strings(raw.health_note));
+  return out.length ? out : undefined;
 }
 
 function parseSession(v: unknown, fallbackTitle: string): PlanSession | null {
   if (typeof v === 'string') return { title: clean(v)!, exercises: [] };
   if (!isObj(v)) return null;
   const exRaw = pick(v, ['exercises', 'movements', 'blocks', 'items']);
-  const exercises = Array.isArray(exRaw) ? (exRaw.map(parseExercise).filter(Boolean) as PlanExercise[]) : [];
+  const exercises = Array.isArray(exRaw) ? (exRaw.map((e) => parseExercise(e)).filter(Boolean) as PlanExercise[]) : [];
   return {
     title: clean(str(pick(v, ['title', 'name', 'session', 'focus'])) ?? fallbackTitle)!,
     kind: str(pick(v, ['type', 'kind', 'category'])),
@@ -172,22 +285,30 @@ export function parsePlan(input: unknown, filename?: string): Plan {
       }
       const sRaw = pick(d, ['sessions', 'workouts', 'workout', 'training']);
       const sList = Array.isArray(sRaw) ? sRaw : sRaw !== undefined ? [sRaw] : [];
-      const focus = clean(str(pick(d, ['focus', 'title', 'name'])));
+      const titleText = clean(str(pick(d, ['title', 'name'])));
+      const blocks = pick(d, ['blocks', 'sections', 'parts']);
+      let focus = clean(str(pick(d, ['focus', 'title', 'name'])));
       let sessions = sList.map((s, j) => parseSession(s, focus || `Session ${j + 1}`)).filter(Boolean) as PlanSession[];
+      if (!sessions.length && Array.isArray(blocks)) {
+        const s = sessionFromBlocks(d, blocks, titleText || focus || 'Workout');
+        if (s) sessions = [s];
+        focus = d.optional === true ? 'Optional' : undefined;
+      } else if (d.optional === true) focus = focus ? `${focus} (optional)` : 'Optional';
       // A day may list exercises directly
       const exRaw = pick(d, ['exercises', 'movements']);
       if (!sessions.length && Array.isArray(exRaw)) {
         const s = parseSession({ title: focus || 'Workout', exercises: exRaw }, 'Workout');
         if (s) sessions = [s];
       }
-      const restFlag = d.rest === true || /rest|off/i.test(String(pick(d, ['type', 'kind']) ?? ''));
+      const restFlag = d.rest === true || /^(rest|off)/i.test(String(pick(d, ['day_type', 'type', 'kind']) ?? ''));
+      const dayTargets = parseTargets(pick(d, ['targets', 'nutrition', 'macros'])) ?? nutritionFor(raw as Obj, date, str(d.nutrition_day));
       return {
         date,
         label: dayName(date),
-        focus,
-        rest: restFlag || (!sessions.length && /rest|off|recover/i.test(focus ?? '')),
+        rest: restFlag || (!sessions.length && /rest|off|recover/i.test(focus ?? titleText ?? '')),
+        focus: focus ?? (!sessions.length ? titleText : undefined),
         sessions,
-        targets: parseTargets(pick(d, ['targets', 'nutrition', 'macros'])),
+        targets: dayTargets,
         notes: clean(str(pick(d, ['notes', 'note']))),
       };
     })
@@ -201,7 +322,8 @@ export function parsePlan(input: unknown, filename?: string): Plan {
     end_date: end,
     title: clean(str(pick(raw, ['title', 'name', 'phase'])) ?? (week ? `Week ${week}` : 'Weekly plan'))!,
     notes: clean(str(pick(raw, ['notes', 'note', 'summary', 'description']))),
-    targets: parseTargets(pick(raw, ['targets', 'nutrition', 'macros'])),
+    targets: weekTargets(raw),
+    guidance: parseGuidance(raw),
     days,
   };
 }
@@ -216,7 +338,7 @@ export function targetsForDay(plan: Plan | null | undefined, date: string): Targ
 export function describeExercise(e: PlanExercise): string {
   const bits: string[] = [];
   if (e.sets && e.reps) bits.push(`${e.sets} x ${e.reps}`);
-  else if (e.sets) bits.push(`${e.sets} sets`);
+  else if (e.sets) bits.push(Number(e.sets) === 1 ? '1 set' : `${e.sets} sets`);
   else if (e.reps) bits.push(`${e.reps} reps`);
   if (e.weight !== undefined) bits.push(typeof e.weight === 'number' ? `${e.weight} lb` : e.weight);
   if (e.distance) bits.push(e.distance);

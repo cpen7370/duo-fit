@@ -3,7 +3,7 @@
   "compilerOptions": {
     "strict": true
   },
-  "exclude": [
+  "exclude": ["scripts", 
     "tests",
     "node_modules",
     "dist"

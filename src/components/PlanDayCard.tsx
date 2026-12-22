@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { describeExercise, PlanDay } from '../lib/plan';
 import { nice } from '../lib/dates';
+import { findMove } from '../lib/moves/library';
 import { Button, C, Card, H2, Pill, Sub } from './ui';
 
 export function PlanDayCard({ day, canLog, title }: { day: PlanDay; canLog: boolean; title?: string }) {
@@ -31,6 +32,15 @@ export function PlanDayCard({ day, canLog, title }: { day: PlanDay; canLog: bool
               {describeExercise(e) ? <Text style={{ color: C.sub }}>{`  ${describeExercise(e)}`}</Text> : null}
               {e.notes ? <Text style={{ color: C.sub }}>{`\n   ${e.notes}`}</Text> : null}
             </Text>
+            {findMove(e.name) ? (
+              <Text
+                accessibilityRole="link"
+                onPress={() => router.push({ pathname: '/exercise', params: { name: e.name } })}
+                style={{ color: C.primary, fontWeight: '600', marginLeft: 12, paddingVertical: 4 }}
+              >
+                ▶ How to do it
+              </Text>
+            ) : null}
             </React.Fragment>
           ))}
           {s.notes ? <Sub style={{ marginTop: 4 }}>{s.notes}</Sub> : null}

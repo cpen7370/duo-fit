@@ -8,6 +8,7 @@ import { confirm } from '../lib/confirm';
 import { getCoachNotes, getPlanFor } from '../lib/api';
 import { clearDraft, loadDraft, saveDraft } from '../lib/draft';
 import { isValidISO, nice, today } from '../lib/dates';
+import { findMove } from '../lib/moves/library';
 import { blankSet, cleanForSave, deviations, guessMode, prefillFromPlan, setText } from '../lib/workoutLog';
 import type { CoachNote, ExerciseMode, ExerciseRow, ExerciseStatus, SetRow, Workout } from '../lib/types';
 import { WORKOUT_KINDS } from '../lib/types';
@@ -284,6 +285,13 @@ function ChangesCard({ devs }: { devs: ReturnType<typeof deviations> }) {
   );
 }
 
+/** Name to show a demo for: what was typed, or else the planned exercise. */
+function demoFor(e: ExerciseRow): string | undefined {
+  if (findMove(e.name)) return e.name;
+  if (e.planned_name && findMove(e.planned_name)) return e.planned_name;
+  return undefined;
+}
+
 function ExerciseCard({
   e,
   showGroup,
@@ -321,6 +329,15 @@ function ExerciseCard({
         ) : null}
         {e.planned ? <Sub style={{ marginBottom: 4 }}>Plan: {e.planned}</Sub> : null}
         {e.plan_notes ? <Sub style={{ marginBottom: 8 }}>{e.plan_notes}</Sub> : null}
+        {demoFor(e) ? (
+          <Text
+            accessibilityRole="link"
+            onPress={() => router.push({ pathname: '/exercise', params: { name: demoFor(e) } })}
+            style={{ color: C.primary, fontWeight: '600', paddingVertical: 4, marginBottom: 6 }}
+          >
+            ▶ How to do it
+          </Text>
+        ) : null}
 
         <Chips
           options={STATUS}

@@ -58,3 +58,4 @@ test('plan exercise names find the right demo', () => {
   ];
   for (const [name, id] of cases) assert.equal(findMove(name)?.id, id, name);
 });
+

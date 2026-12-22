@@ -14,6 +14,9 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      # Build number: becomes Android's version code and lets the app spot newer builds.
+      APP_BUILD: ${{ github.run_number }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -33,11 +36,18 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: npx expo prebuild -p android --no-install
-      - name: Use the saved signing key (optional, keeps updates installable over the old app)
+      - name: Sign with the app's permanent key (so updates install over the old app)
         env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        if: env.KEYSTORE_B64 != ''
-        run: echo "$KEYSTORE_B64" | base64 -d > android/app/debug.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning::KEYSTORE_PASSWORD is not set, so this build gets a throwaway key and cannot install over an older copy of the app."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/kp"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -in android-signing/duo-fit.keystore.enc -out android/app/debug.keystore -pass "file:$RUNNER_TEMP/kp"
+          rm -f "$RUNNER_TEMP/kp"
+          keytool -list -keystore android/app/debug.keystore -storepass android | grep -q androiddebugkey
       - name: Build APK
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}

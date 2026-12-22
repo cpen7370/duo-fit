@@ -9,6 +9,7 @@ import { errorText } from '../../lib/supabase';
 import type { CalSession, Checkin, Food, PlanRow, WeighIn, Workout } from '../../lib/types';
 import { Bar, Button, C, Card, ErrorText, H1, H2, ListItem, NumField, Row, Screen, Sub } from '../../components/ui';
 import { Countdowns } from '../../components/Countdowns';
+import { UpdateCard } from '../../components/UpdateCard';
 import { PlanDayCard } from '../../components/PlanDayCard';
 import { CoachNotesCard } from '../../components/CoachNotes';
 import { listDrafts, DraftInfo } from '../../lib/draft';
@@ -81,6 +82,7 @@ export default function Home() {
       <H1>Hi {profile?.display_name || 'there'}</H1>
       <Sub style={{ marginBottom: 12 }}>{nice(t)}</Sub>
       <ErrorText>{error}</ErrorText>
+      <UpdateCard />
 
       <Countdowns team={team} people={[profile, partner]} />
 

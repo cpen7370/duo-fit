@@ -9,6 +9,10 @@ const SUPABASE_ANON_KEY =
 // Web builds for GitHub Pages live under /<repo-name>. Set EXPO_BASE_URL when exporting.
 const baseUrl = process.env.EXPO_BASE_URL || '';
 
+// Set by the Android build on GitHub (its run number). Must go up with every build
+// so Android treats each new APK as an update.
+const build = Number(process.env.APP_BUILD) || 1;
+
 const config: ExpoConfig = {
   name: 'Duo Fit',
   slug: 'duo-fit',
@@ -20,7 +24,7 @@ const config: ExpoConfig = {
   ios: { supportsTablet: true, bundleIdentifier: 'com.duofit.app' },
   android: {
     package: 'com.duofit.app',
-    versionCode: 1,
+    versionCode: build,
     adaptiveIcon: {
       backgroundColor: '#6C3BD1',
       foregroundImage: './assets/android-icon-foreground.png',
@@ -48,6 +52,7 @@ const config: ExpoConfig = {
   ],
   experiments: { baseUrl },
   extra: {
+    build,
     supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL || SUPABASE_URL,
     supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || SUPABASE_ANON_KEY,
   },

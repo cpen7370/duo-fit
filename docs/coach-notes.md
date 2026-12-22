@@ -1,0 +1,38 @@
+# Coach feedback and workout changes
+
+## What the app records when you log a planned workout
+
+Each exercise keeps:
+
+- `planned_name` and `planned`: what the plan asked for.
+- `name`: what was actually done. If it differs from `planned_name`, it shows as a swap.
+- `status`: `done`, `changed` (did something else) or `skipped`.
+- `comment`: a note for the coach.
+- `mode`: `weights` (reps and weight), `cardio` (time, distance, pace) or `check` (warm ups).
+
+Unsaved entries are kept on the phone (AsyncStorage, or localStorage on the web app) until the workout is saved.
+
+## Where coach feedback lives
+
+Feedback is stored in the week's plan, in `plans.data.coach_notes`. No database change is needed.
+
+```json
+{
+  "coach_notes": [
+    {
+      "id": "w1-mon-workout",
+      "date": "2026-12-21",
+      "about": "workout",
+      "ref": "<workout id>",
+      "title": "Monday review",
+      "text": "What went well, what to change next time."
+    }
+  ]
+}
+```
+
+`about` is `workout`, `checkin`, `food` or `week`. A note whose `ref` matches a workout or check-in id shows on that screen. Notes from the last week also show on Today, and all of them show under Me, then Coach feedback.
+
+## Sunday check-in extras
+
+Answers that have no column of their own (glutes, knee and back pain, sessions done, wins, struggles, food, questions) are saved as JSON in `checkins.notes`, as `{"v":1, ...}`. Older plain text notes still display.

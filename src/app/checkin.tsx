@@ -3,7 +3,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import { useAuth } from '../lib/auth';
 import { supabase, errorText } from '../lib/supabase';
-import { getCheckins, getFood, getWorkouts } from '../lib/api';
+import { getCheckins, getCoachNotes, getFood, getPlanFor, getWorkouts } from '../lib/api';
+import { buildCheckinNotes, CheckinExtra, parseCheckinNotes, TEXT_QUESTIONS } from '../lib/checkinExtra';
+import { CoachNotesCard } from '../components/CoachNotes';
+import type { CoachNote } from '../lib/types';
 import { addDays, dayName, isValidISO, nice, today, weekSunday } from '../lib/dates';
 import type { Checkin } from '../lib/types';
 import { Button, Card, DateField, ErrorText, Field, H2, ListItem, Loading, NumField, Row, Scale, Screen, Sub, C } from '../components/ui';
@@ -14,6 +17,7 @@ const MEASURES = [
   ['waist', 'Waist'],
   ['hips', 'Hips'],
   ['chest', 'Chest'],
+  ['glutes', 'Glutes'],
   ['thigh', 'Thigh'],
   ['arm', 'Arm'],
 ] as const;
@@ -54,7 +58,8 @@ function CheckinForm({ initialDate }: { initialDate: string }) {
   const [vals, setVals] = useState<Record<string, string>>({});
   const [energy, setEnergy] = useState<number | null>(null);
   const [hunger, setHunger] = useState<number | null>(null);
-  const [notes, setNotes] = useState('');
+  const [extra, setExtra] = useState<CheckinExtra>({});
+  const [coach, setCoach] = useState<CoachNote[]>([]);
   const [existing, setExisting] = useState<string | null>(null);
   const [weekInfo, setWeekInfo] = useState('');
   const [busy, setBusy] = useState(false);
@@ -75,11 +80,23 @@ function CheckinForm({ initialDate }: { initialDate: string }) {
       setVals(v);
       setEnergy(c?.energy ?? null);
       setHunger(c?.hunger ?? null);
-      setNotes(c?.notes ?? '');
+      const x = parseCheckinNotes(c?.notes);
+      v.glutes = x.glutes != null ? String(x.glutes) : '';
+      v.sessions_done = x.sessions_done != null ? String(x.sessions_done) : '';
+      v.sessions_planned = x.sessions_planned != null ? String(x.sessions_planned) : '';
+      setExtra(x);
+      setCoach([]);
+      if (c) getCoachNotes(userId!).then((ns) => setCoach(ns.filter((n) => n.ref === c.id || (n.about === 'checkin' && n.date === date)))).catch(() => {});
       // weekly summary to help fill it in
       try {
         const from = addDays(date, -6);
-        const [w, f] = await Promise.all([getWorkouts(userId!, from, date), getFood(userId!, from, date)]);
+        const [w, f, plan] = await Promise.all([getWorkouts(userId!, from, date), getFood(userId!, from, date), getPlanFor(userId!, date)]);
+        const planned = plan ? plan.data.days.reduce((n, d) => n + (d.focus === 'Optional' ? 0 : d.sessions.length), 0) : 0;
+        setVals((x) => ({
+          ...x,
+          sessions_done: x.sessions_done || (c ? '' : String(new Set(w.map((k) => k.date)).size)),
+          sessions_planned: x.sessions_planned || (c || !planned ? '' : String(planned)),
+        }));
         const fd = new Set(f.map((x) => x.date)).size;
         setWeekInfo(`This week: ${w.length} workouts${fd ? `, about ${Math.round(sum(f, 'calories') / fd)} kcal and ${Math.round(sum(f, 'protein') / fd)} g protein a day` : ''}.`);
       } catch {
@@ -90,6 +107,7 @@ function CheckinForm({ initialDate }: { initialDate: string }) {
   }, [date, userId]);
 
   const set = (k: string) => (v: string) => setVals((x) => ({ ...x, [k]: v }));
+  const setX = (p: Partial<CheckinExtra>) => setExtra((x) => ({ ...x, ...p }));
   const n = (k: string) => (vals[k] ? Number(vals[k]) : null);
 
   async function save() {
@@ -109,7 +127,12 @@ function CheckinForm({ initialDate }: { initialDate: string }) {
       steps: vals.steps ? Math.round(Number(vals.steps)) : null,
       energy,
       hunger,
-      notes: notes.trim() || null,
+      notes: buildCheckinNotes({
+        ...extra,
+        glutes: n('glutes'),
+        sessions_done: n('sessions_done'),
+        sessions_planned: n('sessions_planned'),
+      }),
     };
     const { error } = await supabase.from('checkins').upsert(row, { onConflict: 'user_id,date' });
     setBusy(false);
@@ -147,8 +170,29 @@ function CheckinForm({ initialDate }: { initialDate: string }) {
             </Row>
             <Scale label="Energy" value={energy} onChange={setEnergy} min={1} max={10} lowText="1 = wiped out" highText="10 = great" danger={false} />
             <Scale label="Hunger" value={hunger} onChange={setHunger} min={1} max={10} lowText="1 = not hungry" highText="10 = starving" danger={false} />
-            <Field label="Notes" value={notes} onChangeText={setNotes} multiline placeholder="Wins, struggles, anything to remember" />
           </Card>
+          <Card>
+            <H2>Pain</H2>
+            <Scale label="Left knee, worst this week" value={extra.knee_worst ?? null} onChange={(v) => setX({ knee_worst: v })} lowText="0 = none" highText="10 = worst" />
+            <Scale label="Left knee, today" value={extra.knee_today ?? null} onChange={(v) => setX({ knee_today: v })} lowText="0 = none" highText="10 = worst" />
+            <Scale label="Low back, worst this week" value={extra.back_worst ?? null} onChange={(v) => setX({ back_worst: v })} lowText="0 = none" highText="10 = worst" />
+          </Card>
+          <Card>
+            <H2>Training</H2>
+            <Row>
+              <NumField label="Sessions done" value={vals.sessions_done ?? ''} onChange={set('sessions_done')} decimal={false} style={{ flex: 1 }} />
+              <NumField label="Out of" value={vals.sessions_planned ?? ''} onChange={set('sessions_planned')} decimal={false} style={{ flex: 1 }} />
+            </Row>
+            <Field label="Which ones did you miss or change?" value={extra.missed ?? ''} onChangeText={(t) => setX({ missed: t })} multiline placeholder="For example: skipped Saturday, danced instead of the warm up" />
+          </Card>
+          <Card>
+            <H2>For your coach</H2>
+            {TEXT_QUESTIONS.map(([k, label, ph]) => (
+              <Field key={k} label={label} value={String(extra[k] ?? '')} onChangeText={(t) => setX({ [k]: t } as Partial<CheckinExtra>)} multiline placeholder={ph} />
+            ))}
+            <Sub>Progress photos (front, side and back): send them to your coach in your Claude chat.</Sub>
+          </Card>
+          <CoachNotesCard notes={coach} title="Coach feedback" />
           <ErrorText>{error}</ErrorText>
           <Button title="Save check-in" onPress={save} loading={busy} />
           {existing ? (

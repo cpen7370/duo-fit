@@ -44,6 +44,7 @@ function Gate() {
       <Stack.Screen name="session" options={{ title: 'Partner session' }} />
       <Stack.Screen name="plan" options={{ title: 'Weekly plans' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+      <Stack.Screen name="coach" options={{ title: 'Coach feedback' }} />
     </Stack>
   );
 }

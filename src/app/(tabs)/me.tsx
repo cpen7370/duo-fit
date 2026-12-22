@@ -46,6 +46,7 @@ export default function Me() {
       </Card>
 
       <Card>
+        <ListItem title="Coach feedback" subtitle="Reviews of your workouts and check-ins" color={C.primary} onPress={() => router.push('/coach')} />
         <ListItem title="Goals and milestones" subtitle={`${open.length} open, ${data.goals.length - open.length} done`} color={C.accent} onPress={() => router.push('/goals')} />
         <ListItem title="Progress charts" subtitle="Weight with 7 day average, measurements" color={C.primary} onPress={() => router.push('/progress')} />
         <ListItem title="Weekly plans" subtitle="Import a week's plan file" color={C.good} onPress={() => router.push('/plan')} />

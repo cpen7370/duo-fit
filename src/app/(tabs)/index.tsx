@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { router } from 'expo-router';
 import { useAuth } from '../../lib/auth';
 import { useData } from '../../lib/useData';
-import { dailyTargets, getFood, getPlanFor, getSessions, getWeighIns, getWorkouts, getCheckins, saveWeighIn } from '../../lib/api';
+import { dailyTargets, getCoachNotes, getFood, getPlanFor, getSessions, getWeighIns, getWorkouts, getCheckins, saveWeighIn } from '../../lib/api';
 import { addDays, dayName, nice, today, weekStart, weekSunday } from '../../lib/dates';
 import { sum } from '../../lib/stats';
 import { errorText } from '../../lib/supabase';
@@ -10,6 +10,9 @@ import type { CalSession, Checkin, Food, PlanRow, WeighIn, Workout } from '../..
 import { Bar, Button, C, Card, ErrorText, H1, H2, ListItem, NumField, Row, Screen, Sub } from '../../components/ui';
 import { Countdowns } from '../../components/Countdowns';
 import { PlanDayCard } from '../../components/PlanDayCard';
+import { CoachNotesCard } from '../../components/CoachNotes';
+import { listDrafts, DraftInfo } from '../../lib/draft';
+import type { CoachNote } from '../../lib/types';
 
 type HomeData = {
   plan: PlanRow | null;
@@ -18,6 +21,8 @@ type HomeData = {
   sessions: CalSession[];
   weighIns: WeighIn[];
   checkin: Checkin | null;
+  drafts: DraftInfo[];
+  coach: CoachNote[];
 };
 
 export default function Home() {
@@ -30,19 +35,23 @@ export default function Home() {
   const { data, loading, error, reload } = useData<HomeData>(
     async () => {
       const ws = weekStart(t);
-      const [plan, food, weekWorkouts, sessions, weighIns, checkins] = await Promise.all([
+      const [plan, food, weekWorkouts, sessions, weighIns, checkins, drafts, coach] = await Promise.all([
         getPlanFor(userId!, t),
         getFood(userId!, t, t),
         getWorkouts(userId!, ws, addDays(ws, 6)),
         getSessions(team!.id, t, addDays(t, 14)),
         getWeighIns(userId!, 7),
         getCheckins(userId!, 1),
+        listDrafts(userId!),
+        getCoachNotes(userId!).catch(() => [] as CoachNote[]),
       ]);
       const checkin = checkins[0]?.date === weekSunday(t) ? checkins[0] : null;
-      return { plan, food, weekWorkouts, sessions, weighIns, checkin };
+      // feedback from the last 8 days
+      const recent = coach.filter((n) => n.date >= addDays(t, -7)).slice(0, 3);
+      return { plan, food, weekWorkouts, sessions, weighIns, checkin, drafts, coach: recent };
     },
     [userId, team?.id],
-    { plan: null, food: [], weekWorkouts: [], sessions: [], weighIns: [], checkin: null },
+    { plan: null, food: [], weekWorkouts: [], sessions: [], weighIns: [], checkin: null, drafts: [], coach: [] },
   );
 
   const targets = dailyTargets(profile, data.plan, t);
@@ -75,10 +84,27 @@ export default function Home() {
 
       <Countdowns team={team} people={[profile, partner]} />
 
+      {data.drafts.map((d) => (
+        <Card key={d.key} tint={C.accentSoft}>
+          <H2>Unfinished workout</H2>
+          <Sub style={{ marginBottom: 10 }}>
+            {d.title}, {nice(d.date)}. Everything you typed is still here.
+          </Sub>
+          <Button title="Keep going" onPress={() => router.push({ pathname: '/workout', params: d.params })} />
+        </Card>
+      ))}
+
+      {data.coach.length ? (
+        <>
+          <CoachNotesCard notes={data.coach} />
+          <Button small kind="ghost" title="All coach feedback" onPress={() => router.push('/coach')} style={{ alignSelf: 'flex-start', marginTop: -6, marginBottom: 8 }} />
+        </>
+      ) : null}
+
       {isSunday && !data.checkin ? (
         <Card tint={C.accentSoft}>
           <H2>It is Sunday check-in day</H2>
-          <Sub style={{ marginBottom: 10 }}>Takes about two minutes.</Sub>
+          <Sub style={{ marginBottom: 10 }}>Takes about five minutes.</Sub>
           <Button title="Do my check-in" onPress={() => router.push('/checkin')} />
         </Card>
       ) : null}

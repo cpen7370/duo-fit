@@ -1,114 +1,167 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import { useAuth } from '../lib/auth';
 import { supabase, errorText } from '../lib/supabase';
 import { confirm } from '../lib/confirm';
-import { getPlanFor } from '../lib/api';
+import { getCoachNotes, getPlanFor } from '../lib/api';
+import { clearDraft, loadDraft, saveDraft } from '../lib/draft';
 import { isValidISO, nice, today } from '../lib/dates';
-import type { ExerciseRow, SetRow, Workout } from '../lib/types';
+import { blankSet, cleanForSave, deviations, guessMode, prefillFromPlan, setText } from '../lib/workoutLog';
+import type { CoachNote, ExerciseMode, ExerciseRow, ExerciseStatus, SetRow, Workout } from '../lib/types';
 import { WORKOUT_KINDS } from '../lib/types';
-import { Body, Button, C, Card, Chips, DateField, ErrorText, Field, H2, Loading, NumField, Row, Scale, Screen, Sub, cap, s as ui } from '../components/ui';
+import { Body, Button, C, Card, Chips, DateField, ErrorText, Field, H2, Loading, NumField, Pill, Row, Scale, Screen, Sub, cap, s as ui } from '../components/ui';
 import { PainPills } from '../components/WorkoutBits';
+import { CoachNotesCard } from '../components/CoachNotes';
 
 type Kind = (typeof WORKOUT_KINDS)[number];
 
-const blankSet = (): SetRow => ({ reps: '', weight: '', time: '' });
+type Form = {
+  date: string;
+  title: string;
+  kind: Kind;
+  duration: string;
+  exercises: ExerciseRow[];
+  notes: string;
+  knee: number | null;
+  back: number | null;
+};
+
+const STATUS: readonly ExerciseStatus[] = ['done', 'changed', 'skipped'];
+const STATUS_LABEL: Record<ExerciseStatus, string> = { done: 'Done', changed: 'Did something else', skipped: 'Skipped' };
+const MODES: readonly ('weights' | 'cardio')[] = ['weights', 'cardio'];
+const MODE_LABEL = { weights: 'Reps and weight', cardio: 'Time and distance' };
+
+function kindFrom(k?: string): Kind {
+  const x = (k ?? '').toLowerCase();
+  if ((WORKOUT_KINDS as readonly string[]).includes(x)) return x as Kind;
+  return /run/.test(x) ? 'run' : /hyrox|sled|wall/.test(x) ? 'hyrox' : 'strength';
+}
 
 export default function WorkoutScreen() {
   const { userId, partner } = useAuth();
   const params = useLocalSearchParams<{ id?: string; date?: string; planDate?: string; planIdx?: string }>();
-  const [loading, setLoading] = useState(!!params.id || !!params.planDate);
+  const draftKey = params.id ? `w:${params.id}` : params.planDate ? `p:${params.planDate}:${params.planIdx ?? '0'}` : `n:${params.date || today()}`;
+
+  const [loading, setLoading] = useState(true);
   const [owner, setOwner] = useState<string | null>(null);
-  const [date, setDate] = useState(params.date || today());
-  const [title, setTitle] = useState('');
-  const [kind, setKind] = useState<Kind>('strength');
-  const [duration, setDuration] = useState('');
-  const [exercises, setExercises] = useState<ExerciseRow[]>([]);
-  const [notes, setNotes] = useState('');
-  const [knee, setKnee] = useState<number | null>(null);
-  const [back, setBack] = useState<number | null>(null);
+  const [form, setForm] = useState<Form>({ date: params.date || today(), title: '', kind: 'strength', duration: '', exercises: [], notes: '', knee: null, back: null });
+  const [restored, setRestored] = useState(false);
+  const [coach, setCoach] = useState<CoachNote[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const initial = useRef<string>('');
+  const ready = useRef(false);
 
   useEffect(() => {
+    ready.current = false;
     (async () => {
       try {
+        let base: Form = { date: params.date || today(), title: '', kind: 'strength', duration: '', exercises: [], notes: '', knee: null, back: null };
+        let who: string | null = null;
         if (params.id) {
           const { data, error } = await supabase.from('workouts').select('*').eq('id', params.id).single();
           if (error) throw error;
           const w = data as Workout;
-          setOwner(w.user_id);
-          setDate(w.date);
-          setTitle(w.title);
-          setKind((WORKOUT_KINDS as readonly string[]).includes(w.kind) ? (w.kind as Kind) : 'other');
-          setDuration(w.duration_min ? String(w.duration_min) : '');
-          setExercises(w.exercises ?? []);
-          setNotes(w.notes ?? '');
-          setKnee(w.knee_pain);
-          setBack(w.back_pain);
+          who = w.user_id;
+          base = {
+            date: w.date,
+            title: w.title,
+            kind: kindFrom(w.kind),
+            duration: w.duration_min ? String(w.duration_min) : '',
+            exercises: (w.exercises ?? []).map((e) => ({ ...e, mode: e.mode ?? guessMode(e.name) })),
+            notes: w.notes ?? '',
+            knee: w.knee_pain,
+            back: w.back_pain,
+          };
+          getCoachNotes(w.user_id)
+            .then((ns) => setCoach(ns.filter((n) => n.ref === w.id)))
+            .catch(() => {});
         } else if (params.planDate) {
           const plan = await getPlanFor(userId!, params.planDate);
           const day = plan?.data.days.find((d) => d.date === params.planDate);
           const ps = day?.sessions[Number(params.planIdx ?? 0)];
           if (ps) {
-            setTitle(ps.title);
-            const k = (ps.kind ?? '').toLowerCase();
-            setKind((WORKOUT_KINDS as readonly string[]).includes(k) ? (k as Kind) : /run/.test(k) ? 'run' : /hyrox|sled|wall/.test(k) ? 'hyrox' : 'strength');
-            if (ps.duration_min) setDuration(String(ps.duration_min));
-            setExercises(
-              ps.exercises.filter((e) => !e.warmup).map((e) => {
-                const n = Math.min(Math.max(Number(e.sets) || 1, 1), 10);
-                return {
-                  name: e.name,
-                  sets: Array.from({ length: n }, () => ({
-                    reps: typeof e.reps === 'number' || /^\d+$/.test(String(e.reps ?? '')) ? String(e.reps) : '',
-                    weight: typeof e.weight === 'number' ? String(e.weight) : '',
-                    time: e.time ?? '',
-                  })),
-                };
-              }),
-            );
+            base = { ...base, title: ps.title, kind: kindFrom(ps.kind), duration: ps.duration_min ? String(ps.duration_min) : '', exercises: prefillFromPlan(ps) };
           }
+        }
+        setOwner(who);
+        initial.current = JSON.stringify(base);
+        const mine = !who || who === userId;
+        const draft = mine && reloadKey === 0 ? await loadDraft<Form>(userId!, draftKey) : null;
+        if (draft) {
+          setForm(draft);
+          setRestored(true);
+        } else {
+          setForm(base);
+          setRestored(false);
         }
       } catch (e) {
         setError(errorText(e));
       } finally {
         setLoading(false);
+        ready.current = true;
       }
     })();
-  }, [params.id, params.planDate, params.planIdx, userId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.id, params.planDate, params.planIdx, userId, reloadKey]);
 
   const readOnly = !!owner && owner !== userId;
 
+  // Keep a copy on the phone after every change, so nothing is lost if the app closes.
+  useEffect(() => {
+    if (!ready.current || readOnly || !userId) return;
+    const json = JSON.stringify(form);
+    if (json === initial.current) return;
+    const t = setTimeout(() => {
+      const p: Record<string, string> = {};
+      if (params.id) p.id = params.id;
+      if (params.planDate) {
+        p.planDate = params.planDate;
+        p.planIdx = params.planIdx ?? '0';
+      }
+      p.date = form.date;
+      saveDraft(userId, { key: draftKey, title: form.title || 'Workout', date: form.date, params: p }, form).catch(() => {});
+    }, 300);
+    return () => clearTimeout(t);
+  }, [form, readOnly, userId, draftKey, params.id, params.planDate, params.planIdx]);
+
+  const set = <K extends keyof Form>(k: K) => (v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
   function updateEx(i: number, patch: Partial<ExerciseRow>) {
-    setExercises((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+    setForm((f) => ({ ...f, exercises: f.exercises.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
   }
   function updateSet(i: number, k: number, patch: Partial<SetRow>) {
-    setExercises((xs) => xs.map((x, j) => (j === i ? { ...x, sets: x.sets.map((st, m) => (m === k ? { ...st, ...patch } : st)) } : x)));
+    setForm((f) => ({ ...f, exercises: f.exercises.map((x, j) => (j === i ? { ...x, sets: x.sets.map((st, m) => (m === k ? { ...st, ...patch } : st)) } : x)) }));
+  }
+
+  async function startOver() {
+    if (!(await confirm('Start over?', 'This clears what you typed and goes back to the plan.'))) return;
+    await clearDraft(userId!, draftKey);
+    setLoading(true);
+    setReloadKey((k) => k + 1);
   }
 
   async function save() {
-    if (!isValidISO(date)) return setError('Please fix the date.');
+    if (!isValidISO(form.date)) return setError('Please fix the date.');
     setBusy(true);
     setError('');
     const row = {
       user_id: userId!,
-      date,
-      title: title.trim() || cap(kind),
-      kind,
-      duration_min: duration ? Number(duration) : null,
-      exercises: exercises
-        .filter((e) => e.name.trim())
-        .map((e) => ({ name: e.name.trim(), sets: e.sets.filter((st) => st.reps || st.weight || st.time) })),
-      notes: notes.trim() || null,
-      knee_pain: knee,
-      back_pain: back,
+      date: form.date,
+      title: form.title.trim() || cap(form.kind),
+      kind: form.kind,
+      duration_min: form.duration ? Number(form.duration) : null,
+      exercises: cleanForSave(form.exercises),
+      notes: form.notes.trim() || null,
+      knee_pain: form.knee,
+      back_pain: form.back,
     };
     const res = params.id ? await supabase.from('workouts').update(row).eq('id', params.id) : await supabase.from('workouts').insert(row);
     setBusy(false);
     if (res.error) return setError(errorText(res.error));
+    await clearDraft(userId!, draftKey);
     router.back();
   }
 
@@ -116,10 +169,13 @@ export default function WorkoutScreen() {
     if (!(await confirm('Delete this workout?', 'This cannot be undone.'))) return;
     const { error } = await supabase.from('workouts').delete().eq('id', params.id!);
     if (error) return setError(errorText(error));
+    await clearDraft(userId!, draftKey);
     router.back();
   }
 
   if (loading) return <Screen edges={[]}><Loading /></Screen>;
+
+  const devs = deviations(form.exercises);
 
   if (readOnly) {
     return (
@@ -128,31 +184,37 @@ export default function WorkoutScreen() {
         <Card>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
-              <H2>{title}</H2>
+              <H2>{form.title}</H2>
               <Sub>
-                {nice(date)} · {cap(kind)}
-                {duration ? ` · ${duration} min` : ''}
+                {nice(form.date)} · {cap(form.kind)}
+                {form.duration ? ` · ${form.duration} min` : ''}
               </Sub>
             </View>
-            <PainPills w={{ knee_pain: knee, back_pain: back } as Workout} />
+            <PainPills w={{ knee_pain: form.knee, back_pain: form.back } as Workout} />
           </Row>
         </Card>
-        {exercises.map((e, i) => (
+        <ChangesCard devs={devs} />
+        {form.exercises.map((e, i) => (
           <Card key={i}>
-            <Text style={{ fontWeight: '700', fontSize: 16, color: C.text }}>{e.name}</Text>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Text style={{ fontWeight: '700', fontSize: 16, color: C.text, flex: 1 }}>{e.name}</Text>
+              {e.status && e.status !== 'done' ? <Pill text={STATUS_LABEL[e.status]} color={C.warn} bg={C.bg} /> : null}
+            </Row>
             {e.sets.map((st, k) => (
               <Sub key={k}>
-                Set {k + 1}: {[st.reps && `${st.reps} reps`, st.weight && `${st.weight} lb`, st.time].filter(Boolean).join(', ')}
+                {e.mode === 'cardio' ? 'Round' : 'Set'} {k + 1}: {setText(st, e.mode)}
               </Sub>
             ))}
+            {e.comment ? <Body style={{ marginTop: 4 }}>{e.comment}</Body> : null}
           </Card>
         ))}
-        {notes ? (
+        {form.notes ? (
           <Card>
             <H2>Notes</H2>
-            <Body>{notes}</Body>
+            <Body>{form.notes}</Body>
           </Card>
         ) : null}
+        <CoachNotesCard notes={coach} />
       </Screen>
     );
   }
@@ -160,53 +222,45 @@ export default function WorkoutScreen() {
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: params.id ? 'Edit workout' : 'Log a workout' }} />
+      {restored ? (
+        <Card tint={C.accentSoft}>
+          <Sub>We kept what you typed last time. Pick up where you left off.</Sub>
+          <Button small kind="ghost" title="Start over" onPress={startOver} style={{ alignSelf: 'flex-start', marginTop: 4 }} />
+        </Card>
+      ) : null}
+      <CoachNotesCard notes={coach} title="Coach feedback" />
       <Card>
-        <DateField label="Day" value={date} onChange={setDate} />
-        <Field label="Name" value={title} onChangeText={setTitle} placeholder="Lower body strength" />
-        <Chips options={WORKOUT_KINDS} value={kind} onChange={setKind} labels={{ hyrox: 'HYROX' }} />
-        <NumField label="How long (minutes)" value={duration} onChange={setDuration} />
+        <DateField label="Day" value={form.date} onChange={set('date')} />
+        <Field label="Name" value={form.title} onChangeText={set('title')} placeholder="Lower body strength" />
+        <Chips options={WORKOUT_KINDS} value={form.kind} onChange={set('kind')} labels={{ hyrox: 'HYROX' }} />
+        <NumField label="How long (minutes)" value={form.duration} onChange={set('duration')} />
+        <Sub>Everything you type is kept on this phone until you save, even if you leave the app.</Sub>
       </Card>
 
       <H2>Exercises</H2>
-      {exercises.map((e, i) => (
-        <Card key={i}>
-          <Row style={{ alignItems: 'flex-start' }}>
-            <Field value={e.name} onChangeText={(t) => updateEx(i, { name: t })} placeholder="Exercise name" style={{ flex: 1, marginBottom: 8 }} />
-            <Button small kind="danger" title="Remove" onPress={() => setExercises((xs) => xs.filter((_, j) => j !== i))} />
-          </Row>
-          <Row style={{ marginBottom: 4 }}>
-            <Text style={[ui.hint, { width: 40 }]}>Set</Text>
-            <Text style={[ui.hint, { flex: 1 }]}>Reps</Text>
-            <Text style={[ui.hint, { flex: 1 }]}>Weight (lb)</Text>
-            <Text style={[ui.hint, { flex: 1 }]}>Time</Text>
-            <View style={{ width: 28 }} />
-          </Row>
-          {e.sets.map((st, k) => (
-            <Row key={k} style={{ marginBottom: 6 }}>
-              <Text style={{ width: 40, fontWeight: '700', color: C.sub }}>{k + 1}</Text>
-              <TextInput style={[ui.input, cell]} value={st.reps} onChangeText={(t) => updateSet(i, k, { reps: t })} inputMode="numeric" keyboardType="number-pad" placeholder="10" placeholderTextColor="#bbb" />
-              <TextInput style={[ui.input, cell]} value={st.weight} onChangeText={(t) => updateSet(i, k, { weight: t.replace(/[^0-9.]/g, '') })} inputMode="decimal" keyboardType="decimal-pad" placeholder="95" placeholderTextColor="#bbb" />
-              <TextInput style={[ui.input, cell]} value={st.time} onChangeText={(t) => updateSet(i, k, { time: t })} placeholder="1:30" placeholderTextColor="#bbb" />
-              <Pressable accessibilityRole="button" accessibilityLabel="Remove set" onPress={() => updateEx(i, { sets: e.sets.filter((_, m) => m !== k) })} style={{ width: 28, alignItems: 'center' }}>
-                <Text style={{ color: C.bad, fontSize: 18, fontWeight: '700' }}>x</Text>
-              </Pressable>
-            </Row>
-          ))}
-          <Button
-            small
-            kind="secondary"
-            title="Add set"
-            style={{ alignSelf: 'flex-start', marginTop: 4 }}
-            onPress={() => updateEx(i, { sets: [...e.sets, e.sets.length ? { ...e.sets[e.sets.length - 1] } : blankSet()] })}
-          />
-        </Card>
+      {form.exercises.map((e, i) => (
+        <ExerciseCard
+          key={i}
+          e={e}
+          showGroup={!!e.group && e.group !== form.exercises[i - 1]?.group}
+          onChange={(p) => updateEx(i, p)}
+          onSet={(k, p) => updateSet(i, k, p)}
+          onRemove={() => setForm((f) => ({ ...f, exercises: f.exercises.filter((_, j) => j !== i) }))}
+        />
       ))}
-      <Button kind="secondary" title="Add exercise" onPress={() => setExercises((xs) => [...xs, { name: '', sets: [blankSet()] }])} style={{ marginBottom: 12 }} />
+      <Button
+        kind="secondary"
+        title="Add exercise"
+        onPress={() => setForm((f) => ({ ...f, exercises: [...f.exercises, { name: '', sets: [blankSet()], mode: 'weights', status: 'done' }] }))}
+        style={{ marginBottom: 12 }}
+      />
+
+      <ChangesCard devs={devs} />
 
       <Card>
-        <Scale label="Knee pain" value={knee} onChange={setKnee} lowText="0 = none" highText="10 = worst" />
-        <Scale label="Back pain" value={back} onChange={setBack} lowText="0 = none" highText="10 = worst" />
-        <Field label="Notes" value={notes} onChangeText={setNotes} multiline placeholder="How did it feel?" />
+        <Scale label="Knee pain" value={form.knee} onChange={set('knee')} lowText="0 = none" highText="10 = worst" />
+        <Scale label="Back pain" value={form.back} onChange={set('back')} lowText="0 = none" highText="10 = worst" />
+        <Field label="Notes for your coach" value={form.notes} onChangeText={set('notes')} multiline placeholder="How did it feel? Anything you changed and why?" />
       </Card>
       <ErrorText>{error}</ErrorText>
       <Button title={params.id ? 'Save changes' : 'Save workout'} onPress={save} loading={busy} />
@@ -215,4 +269,145 @@ export default function WorkoutScreen() {
   );
 }
 
-const cell = { flex: 1, paddingVertical: 8, paddingHorizontal: 8, textAlign: 'center' as const };
+function ChangesCard({ devs }: { devs: ReturnType<typeof deviations> }) {
+  if (!devs.length) return null;
+  return (
+    <Card>
+      <H2>Changes from the plan</H2>
+      {devs.map((d, i) => (
+        <Text key={i} style={{ color: C.text, marginTop: 4 }}>
+          • {d.text}
+        </Text>
+      ))}
+      <Sub style={{ marginTop: 6 }}>Your coach reviews these.</Sub>
+    </Card>
+  );
+}
+
+function ExerciseCard({
+  e,
+  showGroup,
+  onChange,
+  onSet,
+  onRemove,
+}: {
+  e: ExerciseRow;
+  showGroup: boolean;
+  onChange: (p: Partial<ExerciseRow>) => void;
+  onSet: (k: number, p: Partial<SetRow>) => void;
+  onRemove: () => void;
+}) {
+  const [showComment, setShowComment] = useState(!!e.comment);
+  const status = e.status ?? 'done';
+  const mode: ExerciseMode = e.mode ?? 'weights';
+  const swapped = !!e.planned_name && e.name.trim() !== e.planned_name;
+  const needsComment = status !== 'done' || swapped;
+  const placeholder =
+    status === 'skipped' ? 'Why did you skip it?' : status === 'changed' || swapped ? 'What did you do instead, and why?' : 'Anything to tell your coach';
+
+  return (
+    <>
+      {showGroup ? <Text style={{ color: C.primary, fontWeight: '700', marginBottom: 6, marginTop: 4 }}>{e.group}</Text> : null}
+      <Card style={status === 'skipped' ? { opacity: 0.75 } : undefined}>
+        <Row style={{ alignItems: 'flex-start' }}>
+          <Field value={e.name} onChangeText={(t) => onChange({ name: t })} placeholder="Exercise name" style={{ flex: 1, marginBottom: 6 }} />
+          {!e.planned_name ? <Button small kind="danger" title="Remove" onPress={onRemove} /> : null}
+        </Row>
+        {swapped ? (
+          <Row style={{ marginBottom: 6, alignItems: 'center' }}>
+            <Sub style={{ flex: 1, color: C.warn }}>Swapped from {e.planned_name}</Sub>
+            <Button small kind="ghost" title="Undo swap" onPress={() => onChange({ name: e.planned_name })} />
+          </Row>
+        ) : null}
+        {e.planned ? <Sub style={{ marginBottom: 4 }}>Plan: {e.planned}</Sub> : null}
+        {e.plan_notes ? <Sub style={{ marginBottom: 8 }}>{e.plan_notes}</Sub> : null}
+
+        <Chips
+          options={STATUS}
+          value={status}
+          onChange={(v) => {
+            onChange({ status: v });
+            if (v !== 'done') setShowComment(true);
+          }}
+          labels={STATUS_LABEL}
+        />
+
+        {status !== 'skipped' && mode !== 'check' ? (
+          <>
+            <Chips options={MODES} value={mode === 'cardio' ? 'cardio' : 'weights'} onChange={(v) => onChange({ mode: v })} labels={MODE_LABEL} color={C.partner} />
+            <SetTable e={e} mode={mode} onSet={onSet} onChange={onChange} />
+          </>
+        ) : null}
+
+        {showComment || needsComment ? (
+          <Field
+            label={needsComment ? 'Comment for your coach' : 'Comment'}
+            value={e.comment ?? ''}
+            onChangeText={(t) => onChange({ comment: t })}
+            multiline
+            placeholder={placeholder}
+            style={{ marginTop: 8, marginBottom: 0 }}
+          />
+        ) : (
+          <Button small kind="ghost" title="Add a comment" onPress={() => setShowComment(true)} style={{ alignSelf: 'flex-start', marginTop: 4 }} />
+        )}
+      </Card>
+    </>
+  );
+}
+
+function SetTable({ e, mode, onSet, onChange }: { e: ExerciseRow; mode: ExerciseMode; onSet: (k: number, p: Partial<SetRow>) => void; onChange: (p: Partial<ExerciseRow>) => void }) {
+  const cardio = mode === 'cardio';
+  const cols: { key: keyof SetRow; label: string; ph: string; numeric?: boolean }[] = cardio
+    ? [
+        { key: 'time', label: 'Time', ph: '20 min' },
+        { key: 'distance', label: 'Distance', ph: '1 mile' },
+        { key: 'pace', label: 'Pace', ph: '12:30/mi' },
+      ]
+    : [
+        { key: 'reps', label: 'Reps', ph: '10', numeric: true },
+        { key: 'weight', label: 'Weight (lb)', ph: '95', numeric: true },
+      ];
+  return (
+    <>
+      <Row style={{ marginBottom: 4 }}>
+        <Text style={[ui.hint, { width: 44 }]}>{cardio ? 'Round' : 'Set'}</Text>
+        {cols.map((c) => (
+          <Text key={c.key} style={[ui.hint, { flex: 1 }]}>
+            {c.label}
+          </Text>
+        ))}
+        <View style={{ width: 28 }} />
+      </Row>
+      {e.sets.map((st, k) => (
+        <Row key={k} style={{ marginBottom: 6 }}>
+          <Text style={{ width: 44, fontWeight: '700', color: C.sub }}>{k + 1}</Text>
+          {cols.map((c) => (
+            <TextInput
+              key={c.key}
+              style={[ui.input, cell]}
+              value={st[c.key] ?? ''}
+              onChangeText={(t) => onSet(k, { [c.key]: c.key === 'weight' ? t.replace(/[^0-9.]/g, '') : t })}
+              inputMode={c.key === 'weight' ? 'decimal' : c.numeric ? 'numeric' : 'text'}
+              keyboardType={c.key === 'weight' ? 'decimal-pad' : c.numeric ? 'number-pad' : 'default'}
+              placeholder={c.ph}
+              placeholderTextColor="#bbb"
+            />
+          ))}
+          <Pressable accessibilityRole="button" accessibilityLabel="Remove set" onPress={() => onChange({ sets: e.sets.filter((_, m) => m !== k) })} style={{ width: 28, alignItems: 'center' }}>
+            <Text style={{ color: C.bad, fontSize: 18, fontWeight: '700' }}>x</Text>
+          </Pressable>
+        </Row>
+      ))}
+      <Button
+        small
+        kind="secondary"
+        title={cardio ? 'Add round' : 'Add set'}
+        style={{ alignSelf: 'flex-start', marginTop: 4 }}
+        onPress={() => onChange({ sets: [...e.sets, e.sets.length ? { ...e.sets[e.sets.length - 1] } : blankSet()] })}
+      />
+    </>
+  );
+}
+
+const cell = { flex: 1, minWidth: 0, width: 0, paddingVertical: 8, paddingHorizontal: 4, textAlign: 'center' as const, fontSize: 15 };

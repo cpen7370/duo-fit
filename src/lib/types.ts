@@ -17,8 +17,36 @@ export type Team = {
   race_date: string;
 };
 
-export type SetRow = { reps?: string; weight?: string; time?: string };
-export type ExerciseRow = { name: string; sets: SetRow[] };
+export type SetRow = { reps?: string; weight?: string; time?: string; distance?: string; pace?: string };
+/** weights: reps and weight. cardio: time, distance and pace. check: just done or not (like a warm up). */
+export type ExerciseMode = 'weights' | 'cardio' | 'check';
+/** done: as planned. changed: did something else or did it differently. skipped: did not do it. */
+export type ExerciseStatus = 'done' | 'changed' | 'skipped';
+export type ExerciseRow = {
+  name: string;
+  sets: SetRow[];
+  mode?: ExerciseMode;
+  status?: ExerciseStatus;
+  /** The exercise name the plan asked for, kept so swaps can be reviewed. */
+  planned_name?: string;
+  /** What the plan asked for, like "3 x 8-10, rest 2 min". */
+  planned?: string;
+  /** Coaching cues from the plan (effort, form, swaps). */
+  plan_notes?: string;
+  comment?: string;
+  group?: string;
+};
+
+/** Feedback from the coach, stored with the week's plan. */
+export type CoachNote = {
+  id: string;
+  date: string;
+  about: 'workout' | 'checkin' | 'food' | 'week';
+  /** Workout or check-in id the note is about. */
+  ref?: string;
+  title?: string;
+  text: string;
+};
 
 export type Workout = {
   id: string;

@@ -50,6 +50,8 @@ export type Plan = {
   targets?: Targets;
   /** Coach notes for the week: pain rules, food approach, sleep and so on. */
   guidance?: { title: string; items: string[] }[];
+  /** Coach feedback on workouts, check-ins and the week. */
+  coach_notes?: import('./types').CoachNote[];
   days: PlanDay[];
 };
 
@@ -324,8 +326,25 @@ export function parsePlan(input: unknown, filename?: string): Plan {
     notes: clean(str(pick(raw, ['notes', 'note', 'summary', 'description']))),
     targets: weekTargets(raw),
     guidance: parseGuidance(raw),
+    coach_notes: parseCoachNotes(raw.coach_notes),
     days,
   };
+}
+
+function parseCoachNotes(v: unknown): Plan['coach_notes'] {
+  if (!Array.isArray(v)) return undefined;
+  const out = v
+    .filter(isObj)
+    .map((n, i) => ({
+      id: str(n.id) ?? `note-${i + 1}`,
+      date: str(n.date) ?? '',
+      about: (['workout', 'checkin', 'food', 'week'].includes(String(n.about)) ? n.about : 'week') as 'workout' | 'checkin' | 'food' | 'week',
+      ref: str(n.ref),
+      title: clean(str(n.title)),
+      text: clean(str(n.text)) ?? '',
+    }))
+    .filter((n) => n.text && isValidISO(n.date));
+  return out.length ? out : undefined;
 }
 
 /** Targets for a date: day level wins over week level. */

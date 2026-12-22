@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { supabase, errorText } from '../lib/supabase';
 import { Body, Button, C, Card, Chips, ErrorText, Field, H1, Screen, Sub } from './ui';
 
@@ -29,7 +29,11 @@ export default function SignIn() {
         const { data, error } = await supabase.auth.signUp({
           email: e,
           password,
-          options: { data: { display_name: name.trim() || e.split('@')[0] } },
+          options: {
+            data: { display_name: name.trim() || e.split('@')[0] },
+            // On the web app, the confirmation email brings you back to this same page.
+            emailRedirectTo: Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin + window.location.pathname : undefined,
+          },
         });
         if (error) throw error;
         if (!data.session) setInfo('Check your email for a link to confirm your account, then come back and sign in.');

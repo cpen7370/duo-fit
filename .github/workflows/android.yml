@@ -44,8 +44,13 @@ jobs:
             echo "::warning::KEYSTORE_PASSWORD is not set, so this build gets a throwaway key and cannot install over an older copy of the app."
             exit 0
           fi
-          printf '%s' "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/kp"
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -in android-signing/duo-fit.keystore.enc -out android/app/debug.keystore -pass "file:$RUNNER_TEMP/kp"
+          # Ignore spaces, line breaks and quotes picked up when the password was pasted.
+          printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \t\r\n"' > "$RUNNER_TEMP/kp"
+          n=$(wc -c < "$RUNNER_TEMP/kp")
+          if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -in android-signing/duo-fit.keystore.enc -out android/app/debug.keystore -pass "file:$RUNNER_TEMP/kp"; then
+            echo "::error::The KEYSTORE_PASSWORD secret did not unlock the key (it has $n characters after trimming, the right one has 27). Paste the password again."
+            exit 1
+          fi
           rm -f "$RUNNER_TEMP/kp"
           keytool -list -keystore android/app/debug.keystore -storepass android | grep -q androiddebugkey
       - name: Build APK

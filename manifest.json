@@ -1,0 +1,25 @@
+{
+  "name": "Duo Fit",
+  "short_name": "Duo Fit",
+  "description": "HYROX doubles training tracker",
+  "start_url": "/duo-fit/",
+  "scope": "/duo-fit/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F4F1",
+  "theme_color": "#6C3BD1",
+  "icons": [
+    {
+      "src": "/duo-fit/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/duo-fit/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

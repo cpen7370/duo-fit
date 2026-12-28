@@ -59,6 +59,9 @@ test('plan exercise names find the right demo', () => {
     ['Side lying leg raise', 'side-lying-leg-raise'],
     ['Seated hip abduction machine', 'hip-abduction'],
     ['Superman', 'superman'],
+    ['Banded kickback (band around a low anchor)', 'band-kickback'],
+    ['Cable kickback', 'cable-kickback'],
+    ['Standing band row', 'band-row'],
     ['Incline push-up (hands on a couch or counter)', 'incline-push-up'],
     ['Lower A', undefined],
   ];

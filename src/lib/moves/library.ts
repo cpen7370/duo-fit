@@ -366,6 +366,29 @@ export const MOVES: Move[] = [
     },
   },
   {
+    id: 'band-kickback',
+    name: 'Banded kickback',
+    match: /band(ed)?\b.*kickback|kickback.*band/i,
+    muscles: 'Glutes',
+    note: 'Shown with the band tied around a door hinge or table leg near the floor. A loop around both ankles works too.',
+    steps: [
+      'Loop a band around a sturdy low anchor (a closed door hinge side or a heavy table leg) and around the ankle of your working leg. Face the anchor and hold a wall or chair.',
+      'Stand on the other leg with a soft knee and lean forward slightly.',
+      'Kick the working leg back and slightly up, leading with your heel, until you feel your glute squeeze. Pause for 1 second.',
+      'Bring it back under you slowly. Do all reps, then switch legs.',
+    ],
+    tips: ['Step further from the anchor to make it harder.', 'Keep the working knee almost straight and the toes pointing down.'],
+    avoid: ['Swinging the leg.', 'Arching your lower back.'],
+    anim: {
+      view: 'side',
+      props: [{ kind: 'rect', x: 0.5, y: 0, w: 0.06, h: 1.95, tone: 'equip' }, { kind: 'line', from: [0.5, 0.12], to: 'ankleN', style: 'band', layer: 'back' }],
+      keys: [
+        { pose: { hip: [0, 0.92], a: { torso: 72, thighN: 272, shinN: 268, footN: 320, footF: 335 }, ik: { legF: [0.0, 0.08], armN: [0.5, 1.08], armF: [0.48, 1.08] } }, ms: 800, hold: 300 },
+        { pose: { a: { thighN: 215, shinN: 222, footN: 290 } }, ms: 900, hold: 500 },
+      ],
+    },
+  },
+  {
     id: 'cable-kickback',
     name: 'Cable kickback',
     match: /kickback/i,
@@ -910,6 +933,29 @@ export const MOVES: Move[] = [
       keys: [
         { pose: { hip: [-0.08, 0.52], a: { torso: 100, footN: 335, footF: 335 }, ik: { legN: [0.38, 0.08], legF: [0.36, 0.08], armN: [0.22, 1.7], armF: [0.2, 1.7] } }, ms: 1100, hold: 200 },
         { pose: { ik: { armN: { rel: 'neck', d: [0.16, -0.12] }, armF: { rel: 'neck', d: [0.14, -0.12] } } }, ms: 800, hold: 400 },
+      ],
+    },
+  },
+  {
+    id: 'band-row',
+    name: 'Standing band row',
+    match: /band(ed)? row|row.*\bband\b/i,
+    muscles: 'Upper back, lats, biceps',
+    note: 'Shown with the band anchored in a closed door at chest height. Wrapping it around a post or sturdy railing works too.',
+    steps: [
+      'Anchor the middle of the band at chest height, for example with a door anchor in a closed door. Hold one end in each hand.',
+      'Step back until the band is a little tight with your arms straight. Stand tall with a soft bend in your knees.',
+      'Pull your hands to your lower ribs, driving your elbows back past your body.',
+      'Squeeze your shoulder blades together for 1 second, then let your arms straighten slowly.',
+    ],
+    tips: ['Step further back to make it harder.', 'Lead with your elbows and keep your shoulders down.'],
+    avoid: ['Leaning back to pull.', 'Shrugging your shoulders up.', 'Anchoring the band in a door that opens toward you.'],
+    anim: {
+      view: 'side',
+      props: [{ kind: 'rect', x: 0.78, y: 0, w: 0.06, h: 2.0, tone: 'equip' }, { kind: 'line', from: [0.78, 1.25], to: 'wristN', style: 'band', layer: 'front' }],
+      keys: [
+        { pose: stand({ a: { torso: 88 }, ik: { legN: [0.12, 0.08], legF: [-0.12, 0.08], armN: { rel: 'neck', d: [0.55, -0.12] }, armF: { rel: 'neck', d: [0.53, -0.12] } } }), ms: 1000, hold: 200 },
+        { pose: { ik: { armN: { rel: 'mid', d: [0.16, 0.06] }, armF: { rel: 'mid', d: [0.14, 0.06] } } }, ms: 800, hold: 500 },
       ],
     },
   },

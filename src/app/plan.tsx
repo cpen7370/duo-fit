@@ -1,3 +1,4 @@
+import { isInboxRow } from '../lib/inbox';
 import React, { useState } from 'react';
 import { Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
@@ -26,7 +27,7 @@ export default function Plans() {
     async () => {
       const { data, error } = await supabase.from('plans').select('*').eq('user_id', userId!).order('start_date', { ascending: false });
       if (error) throw error;
-      return data as PlanRow[];
+      return (data as PlanRow[]).filter((r) => !isInboxRow(r));
     },
     [userId],
     [],

@@ -36,3 +36,16 @@ Feedback is stored in the week's plan, in `plans.data.coach_notes`. No database 
 ## Sunday check-in extras
 
 Answers that have no column of their own (glutes, knee and back pain, sessions done, wins, struggles, food, questions) are saved as JSON in `checkins.notes`, as `{"v":1, ...}`. Older plain text notes still display.
+
+## Coach inbox
+
+Messages between a person and their coach live in a special `plans` row with
+`start_date` and `end_date` set to `2000-01-01` (`week_number` 0, title
+"Coach inbox"). `data` is `{ kind: "inbox", checks: "<when the coach reads it>",
+messages: [{ id, at, from: "me" | "coach", text, done? }] }`. The app shows the
+inbox only when that row exists, and hides it from the weekly plans list.
+
+The coach reads new `me` messages, makes the change they ask for (food log,
+workout, check-in, plan), sets `done: true` on each, and appends one `coach`
+reply. Read the row fresh right before writing so a message sent a moment ago
+is not lost.

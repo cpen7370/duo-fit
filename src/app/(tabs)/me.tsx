@@ -1,3 +1,4 @@
+import { CoachInboxItem } from '../../components/CoachInboxCard';
 import React from 'react';
 import { router } from 'expo-router';
 import { useAuth } from '../../lib/auth';
@@ -46,6 +47,7 @@ export default function Me() {
       </Card>
 
       <Card>
+        <CoachInboxItem userId={userId} />
         <ListItem title="Coach feedback" subtitle="Reviews of your workouts and check-ins" color={C.primary} onPress={() => router.push('/coach')} />
         <ListItem title="Exercise guide" subtitle="Short demos and how to do each exercise" color={C.good} onPress={() => router.push('/exercises')} />
         <ListItem title="Goals and milestones" subtitle={`${open.length} open, ${data.goals.length - open.length} done`} color={C.accent} onPress={() => router.push('/goals')} />

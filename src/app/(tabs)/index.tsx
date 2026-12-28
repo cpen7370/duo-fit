@@ -10,6 +10,7 @@ import type { CalSession, Checkin, Food, PlanRow, WeighIn, Workout } from '../..
 import { Bar, Button, C, Card, ErrorText, H1, H2, ListItem, NumField, Row, Screen, Sub } from '../../components/ui';
 import { Countdowns } from '../../components/Countdowns';
 import { UpdateCard } from '../../components/UpdateCard';
+import { CoachInboxCard } from '../../components/CoachInboxCard';
 import { PlanDayCard } from '../../components/PlanDayCard';
 import { CoachNotesCard } from '../../components/CoachNotes';
 import { listDrafts, DraftInfo } from '../../lib/draft';
@@ -83,6 +84,7 @@ export default function Home() {
       <Sub style={{ marginBottom: 12 }}>{nice(t)}</Sub>
       <ErrorText>{error}</ErrorText>
       <UpdateCard />
+      <CoachInboxCard userId={userId} />
 
       <Countdowns team={team} people={[profile, partner]} />
 

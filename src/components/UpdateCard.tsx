@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { AppUpdate, checkForUpdate } from '../lib/appUpdate';
 import { Button, C, Card, H2, Sub } from './ui';
 
@@ -9,9 +9,16 @@ export function UpdateCard() {
   const [started, setStarted] = useState(false);
   useEffect(() => {
     let live = true;
-    checkForUpdate().then((x) => live && setU(x));
+    const check = () => checkForUpdate().then((x) => live && setU(x));
+    check();
+    // Check again whenever the app comes back to the screen, so a build that
+    // finished while the app was open still shows up.
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') check();
+    });
     return () => {
       live = false;
+      sub.remove();
     };
   }, []);
   if (!u) return null;

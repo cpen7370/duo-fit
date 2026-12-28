@@ -31,3 +31,19 @@ test('countdowns', () => {
   assert.equal(countdown('2027-08-28', '2026-12-20').days, 251);
   assert.equal(countdown('2027-04-04', '2027-04-04').label, 'Today is the day!');
 });
+
+test('built-in foods scale by servings and grams', async () => {
+  const { FOODS, scaleFood, servingsLabel } = await import('../src/lib/foods');
+  const ew = FOODS.find((f) => f.id === 'egg-whites')!;
+  const two = scaleFood(ew, { mult: 2, label: servingsLabel(ew, 2) });
+  assert.equal(two.name, 'Egg whites (liquid), 2 x 1/2 cup');
+  assert.equal(two.calories, 126);
+  assert.equal(two.protein, 26.6);
+  const g = scaleFood(ew, { mult: 61 / 122, label: '61 g' });
+  assert.equal(g.calories, 32);
+  // High fiber foods (bread, bars) list fewer calories than their carbs suggest.
+  for (const f of FOODS.filter((x) => !x.tags?.includes('fiber'))) {
+    const est = f.protein * 4 + f.carbs * 4 + f.fat * 9;
+    assert.ok(Math.abs(est - f.kcal) <= Math.max(15, f.kcal * 0.15), `${f.id} calories do not match its macros`);
+  }
+});

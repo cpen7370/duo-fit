@@ -181,7 +181,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
           value={value}
           onChangeText={onChange}
           placeholder="YYYY-MM-DD"
-          style={[s.input, { flex: 1, textAlign: 'center' }]}
+          style={[s.input, { flex: 1, minWidth: 0, width: 0, textAlign: 'center' }]}
           autoCapitalize="none"
         />
         <Pressable accessibilityRole="button" accessibilityLabel="Next day" style={s.arrow} onPress={() => valid && onChange(addDays(value, 1))}>

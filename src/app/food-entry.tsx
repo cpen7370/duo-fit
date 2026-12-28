@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { supabase, errorText } from '../lib/supabase';
 import { confirm } from '../lib/confirm';
 import { isValidISO, today } from '../lib/dates';
 import type { Food } from '../lib/types';
 import { MEALS } from '../lib/types';
-import { Button, C, Card, Chips, DateField, ErrorText, Field, H2, Loading, NumField, Row, Screen, Sub } from '../components/ui';
+import { FoodItem, scaleFood, searchFoods, servingsLabel } from '../lib/foods';
+import { Button, C, Card, Chips, DateField, ErrorText, Field, H2, Loading, NumField, Row, Screen, Sub, s as ui } from '../components/ui';
 
 export default function FoodEntry() {
   const { userId } = useAuth();
@@ -22,6 +23,11 @@ export default function FoodEntry() {
   const [f, setF] = useState('');
   const [recent, setRecent] = useState<Food[]>([]);
   const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState<FoodItem | null>(null);
+  const [mult, setMult] = useState(1);
+  const [grams, setGrams] = useState('');
+  const [added, setAdded] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -50,16 +56,31 @@ export default function FoodEntry() {
     }
   }
 
+  function pick(fd: FoodItem, m = 1, g = '') {
+    setSel(fd);
+    setMult(m);
+    setGrams(g);
+    const gramsN = Number(g);
+    const amount = g && fd.grams && gramsN > 0 ? { mult: gramsN / fd.grams, label: `${gramsN} g` } : { mult: m, label: servingsLabel(fd, m) };
+    const x = scaleFood(fd, amount);
+    setName(x.name);
+    setCal(String(x.calories));
+    setP(String(x.protein));
+    setC(String(x.carbs));
+    setF(String(x.fat));
+  }
+
   function autoCalories() {
     const est = Math.round((Number(p) || 0) * 4 + (Number(c) || 0) * 4 + (Number(f) || 0) * 9);
     setCal(String(est));
   }
 
-  async function save() {
+  async function save(another = false) {
     if (!isValidISO(date)) return setError('Please fix the date.');
     if (!name.trim() && !cal) return setError('Add a name or some calories.');
     setBusy(true);
     setError('');
+    setAdded('');
     const row = {
       user_id: userId!,
       date,
@@ -73,7 +94,15 @@ export default function FoodEntry() {
     const res = params.id ? await supabase.from('food_logs').update(row).eq('id', params.id) : await supabase.from('food_logs').insert(row);
     setBusy(false);
     if (res.error) return setError(errorText(res.error));
-    router.back();
+    if (!another) return router.back();
+    setAdded(`Added ${row.name || 'food'}. Pick the next one.`);
+    setName('');
+    setCal('');
+    setP('');
+    setC('');
+    setF('');
+    setSel(null);
+    setQ('');
   }
 
   async function remove() {
@@ -87,6 +116,45 @@ export default function FoodEntry() {
 
   return (
     <Screen edges={[]}>
+      {!params.id ? (
+        <Card>
+          <H2>Your usual foods</H2>
+          <Sub style={{ marginBottom: 8 }}>Tap a food, then pick how much. The numbers fill in for you and you can still change them.</Sub>
+          <TextInput value={q} onChangeText={setQ} placeholder="Search, for example rice or egg" placeholderTextColor={C.sub} style={[ui.input, { marginBottom: 8 }]} autoCorrect={false} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {searchFoods(q).map((fd) => (
+              <Pressable
+                key={fd.id}
+                onPress={() => pick(fd)}
+                style={{ backgroundColor: sel?.id === fd.id ? C.primary : C.primarySoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, maxWidth: '100%' }}
+              >
+                <Text style={{ color: sel?.id === fd.id ? '#fff' : C.primary, fontWeight: '600' }}>{fd.name}</Text>
+                <Text style={{ color: sel?.id === fd.id ? '#EEE6FC' : C.sub, fontSize: 12 }}>
+                  {fd.serving}: {fd.kcal} kcal · P {fd.protein}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          {sel ? (
+            <View style={{ marginTop: 12 }}>
+              <Text style={{ fontWeight: '700', color: C.text, marginBottom: 6 }}>How much {sel.name.toLowerCase()}? (1 = {sel.serving})</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {[0.5, 1, 1.5, 2, 3].map((m) => (
+                  <Pressable
+                    key={m}
+                    onPress={() => pick(sel, m)}
+                    style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: !grams && mult === m ? C.primary : C.primarySoft }}
+                  >
+                    <Text style={{ color: !grams && mult === m ? '#fff' : C.primary, fontWeight: '600' }}>{m === 0.5 ? '½' : m === 1.5 ? '1½' : String(m)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              {sel.grams ? <NumField label="Or type grams" value={grams} onChange={(g) => pick(sel, mult, g)} style={{ marginTop: 8 }} /> : null}
+              {sel.check ? <Sub style={{ marginTop: 4 }}>Brands differ for this one. Check your package label and change the numbers if they are different.</Sub> : null}
+            </View>
+          ) : null}
+        </Card>
+      ) : null}
       <Card>
         <DateField label="Day" value={date} onChange={setDate} />
         <Chips options={MEALS} value={meal as (typeof MEALS)[number]} onChange={setMeal} />
@@ -101,7 +169,9 @@ export default function FoodEntry() {
           <Button small kind="secondary" title="Work it out" onPress={autoCalories} style={{ marginBottom: 12 }} />
         </Row>
         <ErrorText>{error}</ErrorText>
-        <Button title={params.id ? 'Save changes' : 'Add food'} onPress={save} loading={busy} />
+        {added ? <Sub style={{ color: C.good, marginBottom: 8 }}>{added}</Sub> : null}
+        <Button title={params.id ? 'Save changes' : 'Add food'} onPress={() => save()} loading={busy} />
+        {!params.id ? <Button kind="secondary" title="Add and log another" onPress={() => save(true)} disabled={busy} style={{ marginTop: 10 }} /> : null}
         {params.id ? <Button kind="danger" title="Delete" onPress={remove} style={{ marginTop: 10 }} /> : null}
       </Card>
       {recent.length ? (

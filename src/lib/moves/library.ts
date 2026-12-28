@@ -226,6 +226,29 @@ export const MOVES: Move[] = [
     },
   },
   {
+    id: 'single-leg-rdl',
+    name: 'Single leg Romanian deadlift (bodyweight)',
+    match: /single.?leg.*(romanian|rdl|deadlift)/i,
+    muscles: 'Hamstrings, glutes, balance',
+    note: 'Hold a wall, chair or counter with one hand for balance. That is not cheating.',
+    steps: [
+      'Stand on one leg with a soft bend in that knee. Lightly hold a wall or chair.',
+      'Push your hips back and tip your chest forward, letting the other leg float straight back behind you.',
+      'Keep your back flat and your hips level, like your body is a seesaw. Stop when you feel a stretch in the back of the standing leg.',
+      'Squeeze your glute to stand back up tall. Do all reps on one side, then switch.',
+    ],
+    tips: ['Go slowly: 3 seconds down, 1 second up.', 'Your back leg and chest move together as one piece.'],
+    avoid: ['Rounding your back to reach lower.', 'Letting the hip of the lifted leg twist open toward the ceiling.'],
+    anim: {
+      view: 'side',
+      props: [{ kind: 'rect', x: 0.62, y: 0, w: 0.06, h: 1.0, tone: 'dark' }],
+      keys: [
+        { pose: stand({ a: { uarmF: 272, farmF: 272 }, ik: { legN: [0.03, 0.08], legF: [-0.02, 0.1], armN: [0.62, 0.98] } }), ms: 900, hold: 400 },
+        { pose: { hip: [-0.12, 0.9], a: { torso: 10, footF: 270 }, ik: { legF: [-0.98, 0.72], armN: [0.62, 0.98] } }, ms: 1600, hold: 400 },
+      ],
+    },
+  },
+  {
     id: 'rdl',
     name: 'Dumbbell Romanian deadlift',
     match: /romanian|\brdl\b|stiff.?leg/i,
@@ -361,6 +384,50 @@ export const MOVES: Move[] = [
       keys: [
         { pose: { hip: [0, 0.92], a: { torso: 72, thighN: 272, shinN: 268, footN: 320, footF: 335 }, ik: { legF: [0.0, 0.08], armN: [0.42, 1.08], armF: [0.4, 1.08] } }, ms: 800, hold: 300 },
         { pose: { a: { thighN: 215, shinN: 222, footN: 290 } }, ms: 900, hold: 500 },
+      ],
+    },
+  },
+  {
+    id: 'side-lying-leg-raise',
+    name: 'Side lying leg raise',
+    match: /side.?lying|side leg raise/i,
+    muscles: 'Side of the glutes (glute medius)',
+    note: 'Shown from the front. The top leg is the dark one. Your home swap for the hip abduction machine.',
+    steps: [
+      'Lie on your side with your legs straight and stacked. Rest your head on your bottom arm.',
+      'Turn your top toes slightly down toward the floor.',
+      'Lift the top leg up about a foot, leading with your heel, then pause for 1 second.',
+      'Lower slowly. Do all reps, then roll over and do the other side.',
+    ],
+    tips: ['You should feel it on the side of your hip, not the front of your thigh.', 'Small and slow beats high and fast.'],
+    avoid: ['Rolling your hips back toward the floor.', 'Swinging the leg forward as it lifts.'],
+    anim: {
+      view: 'front',
+      keys: [
+        { pose: { hip: [0, 0.17], a: { torso: 180, head: 180, thighN: 0, shinN: 0, thighF: 0, shinF: 0, footN: 80, footF: 80, uarmF: 180, farmF: 180, uarmN: 340, farmN: 340 } }, ms: 900, hold: 400 },
+        { pose: { a: { thighN: 32, shinN: 32, footN: 112 } }, ms: 900, hold: 600 },
+      ],
+    },
+  },
+  {
+    id: 'superman',
+    name: 'Superman',
+    match: /superman|prone (back )?extension/i,
+    muscles: 'Lower and upper back, glutes',
+    note: 'Your home back exercise while the gym is closed.',
+    steps: [
+      'Lie face down with your arms stretched out in front of you and your legs straight.',
+      'Squeeze your glutes and gently lift your arms, chest and legs a few inches off the floor.',
+      'Keep looking at the floor so your neck stays long. Hold for 2 seconds.',
+      'Lower slowly and relax for a second before the next rep.',
+    ],
+    tips: ['A small lift done slowly is plenty.', 'Breathe out as you lift.'],
+    avoid: ['Cranking your head up to look forward.', 'Lifting so high that your lower back pinches.'],
+    anim: {
+      view: 'side',
+      keys: [
+        { pose: { hip: [-0.05, 0.1], a: { torso: 0, head: 0, thighN: 180, shinN: 180, thighF: 181, shinF: 181, footN: 180, footF: 181, uarmN: 0, farmN: 0, uarmF: 1, farmF: 1 } }, ms: 900, hold: 500 },
+        { pose: { a: { torsoL: 4, torsoU: 14, head: 14, thighN: 172, shinN: 172, thighF: 173, shinF: 173, footN: 172, footF: 173, uarmN: 16, farmN: 16, uarmF: 17, farmF: 17 } }, ms: 900, hold: 2000 },
       ],
     },
   },

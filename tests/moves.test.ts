@@ -54,6 +54,12 @@ test('plan exercise names find the right demo', () => {
     ['Push-up (hands on a bench if needed)', 'push-up'],
     ['Seated calf raise', 'seated-calf-raise'],
     ['Calf stretch on a step', 'calf-stretch'],
+    ['Single leg Romanian deadlift (bodyweight)', 'single-leg-rdl'],
+    ['Dumbbell Romanian deadlift', 'rdl'],
+    ['Side lying leg raise', 'side-lying-leg-raise'],
+    ['Seated hip abduction machine', 'hip-abduction'],
+    ['Superman', 'superman'],
+    ['Incline push-up (hands on a couch or counter)', 'incline-push-up'],
     ['Lower A', undefined],
   ];
   for (const [name, id] of cases) assert.equal(findMove(name)?.id, id, name);

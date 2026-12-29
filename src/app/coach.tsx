@@ -1,3 +1,4 @@
+import { coachOnly } from '../components/CoachOnly';
 import React from 'react';
 import { router } from 'expo-router';
 import { useAuth } from '../lib/auth';
@@ -7,7 +8,7 @@ import type { CoachNote } from '../lib/types';
 import { Button, Card, ErrorText, Loading, Screen, Sub } from '../components/ui';
 import { CoachNoteItem } from '../components/CoachNotes';
 
-export default function CoachScreen() {
+function CoachScreen() {
   const { userId } = useAuth();
   const { data, loading, error, reload } = useData<CoachNote[]>(() => getCoachNotes(userId!), [userId], []);
   if (loading && !data.length) return <Screen edges={[]}><Loading /></Screen>;
@@ -35,3 +36,5 @@ export default function CoachScreen() {
     </Screen>
   );
 }
+
+export default coachOnly(CoachScreen);

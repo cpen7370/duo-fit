@@ -1,3 +1,4 @@
+import { useAuth } from '../../lib/auth';
 import React from 'react';
 import { Tabs } from 'expo-router/js-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -10,6 +11,7 @@ const icon = (name: IconName) =>
   };
 
 export default function TabsLayout() {
+  const { coached } = useAuth();
   return (
     <Tabs
       screenOptions={{
@@ -25,7 +27,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="train" options={{ title: 'Train', tabBarIcon: icon('barbell') }} />
       <Tabs.Screen name="food" options={{ title: 'Food', tabBarIcon: icon('nutrition') }} />
       <Tabs.Screen name="team" options={{ title: 'Team', tabBarIcon: icon('people') }} />
-      <Tabs.Screen name="coaching" options={{ title: 'Coach', tabBarIcon: icon('chatbubbles') }} />
+      <Tabs.Screen name="coaching" options={{ title: 'Coach', tabBarIcon: icon('chatbubbles'), href: coached ? undefined : null }} />
       <Tabs.Screen name="me" options={{ title: 'Me', href: null }} />
     </Tabs>
   );

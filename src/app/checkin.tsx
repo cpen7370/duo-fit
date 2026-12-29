@@ -1,3 +1,4 @@
+import { coachOnly } from '../components/CoachOnly';
 import React, { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Stack } from 'expo-router/stack';
@@ -22,7 +23,7 @@ const MEASURES = [
   ['arm', 'Arm'],
 ] as const;
 
-export default function CheckinScreen() {
+function CheckinScreen() {
   const params = useLocalSearchParams<{ date?: string; list?: string; user?: string }>();
   if (params.list) return <CheckinList />;
   return <CheckinForm initialDate={params.date || weekSunday(today())} />;
@@ -203,3 +204,5 @@ function CheckinForm({ initialDate }: { initialDate: string }) {
     </Screen>
   );
 }
+
+export default coachOnly(CheckinScreen);

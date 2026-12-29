@@ -76,3 +76,20 @@ test('health import skips what is already in Duo Fit', () => {
   assert.equal(kindFor('STRENGTH_TRAINING'), 'strength');
   assert.equal(typeLabel('ROWING_MACHINE'), 'Rowing machine');
 });
+
+import { newKey, seal, unseal, isKey } from '../src/lib/vault';
+test('coach messages round trip and cannot be read without the key', () => {
+  const k = newKey();
+  assert.ok(isKey(k));
+  const s = seal({ messages: [{ text: 'Knee felt fine 💪' }] }, k);
+  assert.ok(!s.ct.includes('Knee'));
+  assert.deepEqual(unseal(s, k), { messages: [{ text: 'Knee felt fine 💪' }] });
+  assert.throws(() => unseal(s, newKey()));
+});
+
+import { utf8ToBytes as u8e, bytesToUtf8 as u8d } from '../src/lib/vault';
+test('utf8 helpers match the built in encoder', () => {
+  const t = 'Hi Cass! Café 💪 ✓ 中文';
+  assert.deepEqual(Array.from(u8e(t)), Array.from(new TextEncoder().encode(t)));
+  assert.equal(u8d(new TextEncoder().encode(t)), t);
+});

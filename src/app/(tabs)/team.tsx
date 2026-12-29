@@ -33,7 +33,7 @@ export default function TeamTab() {
       const [workouts, food, checkins, goals, sessions, plan, cheers] = await Promise.all([
         getWorkouts(partner.id, ws, we),
         getFood(partner.id, ws, we),
-        getCheckins(partner.id, 10),
+        Promise.resolve([] as Checkin[]),
         getGoals(partner.id),
         getSessions(team!.id, ws, we),
         getPlanFor(partner.id, t >= ws && t <= we ? t : ws),
@@ -125,20 +125,8 @@ export default function TeamTab() {
             ))}
           </Card>
 
-          {todayPlan ? <PlanDayCard day={todayPlan} canLog={false} title={`${name}'s plan today`} /> : null}
-
-          <Card>
-            <H2>{name}'s Sunday check-in</H2>
-            {data.checkin ? (
-              <>
-                <Sub style={{ marginBottom: 6 }}>{nice(data.checkin.date)}</Sub>
-                <CheckinSummary c={data.checkin} />
-              </>
-            ) : (
-              <Sub>Not done for this week yet.</Sub>
-            )}
-            <Button small kind="ghost" title={`See ${name}'s progress`} style={{ alignSelf: 'flex-start', marginTop: 6 }} onPress={() => router.push({ pathname: '/progress', params: { user: partner.id } })} />
-          </Card>
+          {/* A partner's plan, check-ins and coach notes come from their coach and stay private to them. */}
+          <Button small kind="ghost" title={`See ${name}'s progress`} style={{ alignSelf: 'flex-start', marginTop: -4, marginBottom: 8 }} onPress={() => router.push({ pathname: '/progress', params: { user: partner.id } })} />
 
           <Card>
             <H2>{name}'s goals and milestones</H2>

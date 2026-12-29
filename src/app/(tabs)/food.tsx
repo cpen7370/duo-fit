@@ -11,7 +11,7 @@ import { errorText, supabase } from '../../lib/supabase';
 import { Bar, Button, C, Card, DateField, Empty, ErrorText, H1, H2, ListItem, Row, Screen, Sub } from '../../components/ui';
 
 export default function FoodTab() {
-  const { userId, profile } = useAuth();
+  const { userId, profile, coached } = useAuth();
   const [date, setDate] = useState(today());
   const { data, error, loading, reload } = useData<{ food: Food[]; plan: PlanRow | null; week: Food[] }>(
     async () => {
@@ -49,7 +49,7 @@ export default function FoodTab() {
         <Bar label="Carbs" value={sum(data.food, 'carbs')} target={targets.carbs} unit="g" color={C.partner} />
         <Bar label="Fat" value={sum(data.food, 'fat')} target={targets.fat} unit="g" color={C.warn} />
         <Sub>
-          {targets.calories ? 'Daily targets set by your coach.' : 'No targets yet. Your coach sets them, or add them in Settings.'}
+          {targets.calories ? (coached ? 'Daily targets set by your coach.' : 'Your daily targets. Change them in Settings.') : coached ? 'No targets yet. Your coach sets them, or add them in Settings.' : 'No targets yet. Add them in Me, then Settings.'}
         </Sub>
       </Card>
       <Button title="Add food" onPress={() => router.push({ pathname: '/food-entry', params: { date } })} style={{ marginBottom: 12 }} />

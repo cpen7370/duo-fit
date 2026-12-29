@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { must } from './useData';
+import { loadCoachNotes } from './inbox';
 import type { CalSession, CoachNote, Checkin, Food, Goal, PlanRow, Profile, WeighIn, Workout } from './types';
 import { targetsForDay, Targets } from './plan';
 
@@ -61,11 +62,7 @@ export async function saveWeighIn(userId: string, date: string, weight: number) 
 }
 
 /** All coach feedback for a person, newest first. Stored with each week's plan. */
+/** The signed in person's coach notes. Never a partner's: those are private. */
 export async function getCoachNotes(userId: string): Promise<CoachNote[]> {
-  const rows = must(await supabase.from('plans').select('start_date, data->coach_notes').eq('user_id', userId).order('start_date', { ascending: false })) as {
-    coach_notes: CoachNote[] | null;
-  }[];
-  return rows
-    .flatMap((r) => r.coach_notes ?? [])
-    .sort((a, b) => b.date.localeCompare(a.date));
+  return loadCoachNotes(userId);
 }

@@ -1,4 +1,5 @@
 import { isInboxRow } from '../lib/inbox';
+import { coachOnly } from '../components/CoachOnly';
 import React, { useState } from 'react';
 import { Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
@@ -13,7 +14,7 @@ import type { PlanRow } from '../lib/types';
 import { Body, Button, C, Card, ErrorText, Field, H2, ListItem, Pill, Row, Screen, Sub } from '../components/ui';
 import { PlanDayCard, PlanGuidance } from '../components/PlanDayCard';
 
-export default function Plans() {
+function Plans() {
   const { userId } = useAuth();
   const [preview, setPreview] = useState<Plan | null>(null);
   const [paste, setPaste] = useState('');
@@ -152,3 +153,5 @@ export default function Plans() {
     </Screen>
   );
 }
+
+export default coachOnly(Plans);

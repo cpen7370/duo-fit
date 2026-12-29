@@ -1,3 +1,4 @@
+import { coachOnly } from '../../components/CoachOnly';
 import React, { useEffect } from 'react';
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -14,7 +15,7 @@ import { CheckinSummary } from '../../components/CheckinSummary';
 
 type D = { plan: PlanRow | null; workouts: Workout[]; checkin: Checkin | null; notes: CoachNote[]; inbox: Inbox | null; seenMsg: string };
 
-export default function CoachTab() {
+function CoachTab() {
   const { userId } = useAuth();
   const t = today();
   const sunday = weekSunday(t);
@@ -118,3 +119,5 @@ export default function CoachTab() {
     </Screen>
   );
 }
+
+export default coachOnly(CoachTab);

@@ -69,3 +69,23 @@ feedback screen. Rows before 2001 are never shown as weekly plans.
   `2000-01-04`: `data = { kind: "health", synced_at, steps: { "YYYY-MM-DD":
   count } }`. Weigh-ins and workouts brought in from Health Connect go into the
   normal tables; imported workouts have `[from health: <id>]` in their notes.
+
+## Privacy: the coach inbox is encrypted
+
+Coach features are only for a person whose sign-in account has a
+`user_metadata.coach_key` (64 hex characters). Without it the app hides the
+Coach tab, messages, coach notes, check-ins and weekly plans. A partner's
+plan, check-ins and coach notes are never shown on Team.
+
+The inbox row (`start_date` 2000-01-01) holds `{ kind: "inbox", enc: { v: 1,
+iv, ct } }`: AES-256-GCM over JSON `{ checks, messages, coach_notes }`. All
+coach notes live here (not on weekly plan rows), so a partner account, which
+can read the row, sees only scrambled text. Older plain `messages` or
+`coach_notes` found in the row are merged in when it is opened.
+
+Coaches read and write it with the person's own access token:
+
+    node scripts/coach-inbox.mjs read  <token-file>              > inbox.json
+    node scripts/coach-inbox.mjs write <token-file> inbox.json
+
+Never put coach notes in a weekly plan row again, and never commit a key.

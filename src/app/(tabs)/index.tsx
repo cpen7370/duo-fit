@@ -33,7 +33,7 @@ type HomeData = {
 };
 
 export default function Home() {
-  const { userId, profile, partner, team } = useAuth();
+  const { userId, profile, partner, team, coached } = useAuth();
   const t = today();
   const [weight, setWeight] = useState('');
   const [saving, setSaving] = useState(false);
@@ -123,7 +123,7 @@ export default function Home() {
         />
         <Row style={{ marginTop: 12 }}>
           <Button small kind="secondary" title="Add food" onPress={() => router.push({ pathname: '/food-entry', params: { date: t } })} style={{ flex: 1 }} />
-          <Button small kind="secondary" title="Message coach" onPress={() => router.push('/inbox')} style={{ flex: 1 }} />
+          {coached ? <Button small kind="secondary" title="Message coach" onPress={() => router.push('/inbox')} style={{ flex: 1 }} /> : null}
         </Row>
       </Card>
 
@@ -173,7 +173,7 @@ export default function Home() {
       )}
       {showPlan && todayPlan ? <PlanDayCard day={todayPlan} canLog title="Today's plan" /> : null}
 
-      <CoachNewCard userId={userId} newestNote={data.newestNote} />
+      {coached ? <CoachNewCard userId={userId} newestNote={data.newestNote} /> : null}
       {data.cheer && data.cheer.at > data.cheerSeen && !cheerGone ? (
         <Card tint={C.partnerSoft}>
           <Row style={{ alignItems: 'center' }}>
@@ -207,7 +207,7 @@ export default function Home() {
         </Card>
       ) : null}
 
-      {checkinDue ? (
+      {checkinDue && coached ? (
         <Card tint={C.accentSoft}>
           <H2>{dow === 'Sun' ? 'Sunday check-in day' : 'Check-in is tomorrow'}</H2>
           <Sub style={{ marginBottom: 10 }}>About five minutes. Your coach uses it to set next week.</Sub>
@@ -218,7 +218,7 @@ export default function Home() {
       <Card>
         <H2>Morning weigh-in</H2>
         <Sub style={{ marginBottom: 8 }}>
-          {todayWeight ? `Today: ${todayWeight.weight} lb. Enter a new number to update it.` : 'Weigh in after waking up, before food. Your coach uses the 7 day average.'}
+          {todayWeight ? `Today: ${todayWeight.weight} lb. Enter a new number to update it.` : coached ? 'Weigh in after waking up, before food. Your coach uses the 7 day average.' : 'Weigh in after waking up, before food. Progress shows your 7 day average.'}
         </Sub>
         <Row style={{ alignItems: 'flex-start' }}>
           <NumField label="" value={weight} onChange={setWeight} placeholder="Weight in lb" style={{ flex: 1, marginBottom: 0 }} />

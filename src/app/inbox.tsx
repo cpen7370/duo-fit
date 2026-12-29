@@ -1,3 +1,4 @@
+import { coachOnly } from '../components/CoachOnly';
 import React, { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { useAuth } from '../lib/auth';
@@ -11,7 +12,7 @@ function when(iso: string) {
   return d.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
-export default function InboxScreen() {
+function InboxScreen() {
   const { userId } = useAuth();
   const [inbox, setInbox] = useState<Inbox | null | undefined>(undefined);
   const [text, setText] = useState('');
@@ -99,3 +100,5 @@ export default function InboxScreen() {
     </Screen>
   );
 }
+
+export default coachOnly(InboxScreen);

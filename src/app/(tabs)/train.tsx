@@ -11,7 +11,7 @@ import { PlanDayCard, PlanGuidance } from '../../components/PlanDayCard';
 import { PainPills, workoutSubtitle } from '../../components/WorkoutBits';
 
 export default function Train() {
-  const { userId } = useAuth();
+  const { userId, coached } = useAuth();
   const t = today();
   const [sel, setSel] = useState(t);
   const [notes, setNotes] = useState(false);
@@ -104,8 +104,8 @@ export default function Train() {
         </>
       ) : (
         <Card>
-          <H2>No plan this week yet</H2>
-          <Sub>Your coach adds your plan on Sunday. You can still log anything you do.</Sub>
+          <H2>{coached ? 'No plan this week yet' : 'Ready when you are'}</H2>
+          <Sub>{coached ? 'Your coach adds your plan on Sunday. You can still log anything you do.' : 'Log anything you do with Log a workout. Your rest timer, last weights and personal bests work the same.'}</Sub>
         </Card>
       )}
 

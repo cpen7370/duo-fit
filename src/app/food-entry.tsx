@@ -29,6 +29,21 @@ export default function FoodEntry() {
   const [grams, setGrams] = useState('');
   const [added, setAdded] = useState('');
   const [error, setError] = useState('');
+  // Quantity: the numbers typed are for `per` of `unit`; she ate `ate` of them.
+  const [unit, setUnit] = useState<Unit>('serving');
+  const [per, setPer] = useState('1');
+  const [ate, setAte] = useState('1');
+  const resetQty = () => {
+    setUnit('serving');
+    setPer('1');
+    setAte('1');
+  };
+  const ratio = (Number(ate) || 0) / (Number(per) || 1);
+  const scaled = ratio > 0 && ratio !== 1;
+  const tot = (v: string, dp = 1) => {
+    const x = (Number(v) || 0) * (ratio > 0 ? ratio : 1);
+    return dp ? Math.round(x * 10) / 10 : Math.round(x);
+  };
 
   useEffect(() => {
     (async () => {
@@ -45,6 +60,7 @@ export default function FoodEntry() {
   }, [params.id, userId]);
 
   function fill(x: Food, all = false) {
+    resetQty();
     setName(x.name);
     setCal(String(x.calories));
     setP(String(x.protein));
@@ -57,6 +73,7 @@ export default function FoodEntry() {
   }
 
   function pick(fd: FoodItem, m = 1, g = '') {
+    resetQty();
     setSel(fd);
     setMult(m);
     setGrams(g);
@@ -85,11 +102,11 @@ export default function FoodEntry() {
       user_id: userId!,
       date,
       meal,
-      name: name.trim(),
-      calories: Number(cal) || 0,
-      protein: Number(p) || 0,
-      carbs: Number(c) || 0,
-      fat: Number(f) || 0,
+      name: scaled ? `${name.trim() || 'Food'}, ${qtyLabel(Number(ate), unit)}` : name.trim(),
+      calories: scaled ? tot(cal, 0) : Number(cal) || 0,
+      protein: tot(p),
+      carbs: tot(c),
+      fat: tot(f),
     };
     const res = params.id ? await supabase.from('food_logs').update(row).eq('id', params.id) : await supabase.from('food_logs').insert(row);
     setBusy(false);
@@ -103,6 +120,7 @@ export default function FoodEntry() {
     setF('');
     setSel(null);
     setQ('');
+    resetQty();
   }
 
   async function remove() {
@@ -168,6 +186,34 @@ export default function FoodEntry() {
           <NumField label="Calories" value={cal} onChange={setCal} style={{ flex: 1 }} />
           <Button small kind="secondary" title="Work it out" onPress={autoCalories} style={{ marginBottom: 12 }} />
         </Row>
+        <View style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12, marginBottom: 8 }}>
+          <Text style={{ fontWeight: '700', color: C.text }}>How much did you have?</Text>
+          <Sub style={{ marginBottom: 8 }}>Type the label numbers for one serving, then say how many you ate. No need to log the same food twice.</Sub>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+            {UNITS.map((u) => (
+              <Pressable
+                key={u}
+                onPress={() => {
+                  setUnit(u);
+                  if (u === 'g' && per === '1') setPer('100');
+                  if (u !== 'g' && per === '100') setPer('1');
+                }}
+                style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: unit === u ? C.primary : C.primarySoft }}
+              >
+                <Text style={{ color: unit === u ? '#fff' : C.primary, fontWeight: '600' }}>{UNIT_NAME[u]}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Row>
+            <NumField label={`Numbers above are for (${unitWord(unit, 2)})`} value={per} onChange={setPer} style={{ flex: 1 }} />
+            <NumField label={`You had (${unitWord(unit, 2)})`} value={ate} onChange={setAte} style={{ flex: 1 }} />
+          </Row>
+          {scaled ? (
+            <Text style={{ color: C.primary, fontWeight: '600' }}>
+              Will log {qtyLabel(Number(ate), unit)}: {tot(cal, 0)} kcal, P {tot(p)}, C {tot(c)}, F {tot(f)}
+            </Text>
+          ) : null}
+        </View>
         <ErrorText>{error}</ErrorText>
         {added ? <Sub style={{ color: C.good, marginBottom: 8 }}>{added}</Sub> : null}
         <Button title={params.id ? 'Save changes' : 'Add food'} onPress={() => save()} loading={busy} />
@@ -190,6 +236,20 @@ export default function FoodEntry() {
       ) : null}
     </Screen>
   );
+}
+
+type Unit = 'serving' | 'piece' | 'cup' | 'oz' | 'g';
+const UNITS: Unit[] = ['serving', 'piece', 'cup', 'oz', 'g'];
+const UNIT_NAME: Record<Unit, string> = { serving: 'Servings', piece: 'Pieces', cup: 'Cups', oz: 'Ounces', g: 'Grams' };
+
+function unitWord(u: Unit, n: number) {
+  if (u === 'oz' || u === 'g') return u;
+  return n === 1 ? u : `${u}s`;
+}
+
+function qtyLabel(n: number, u: Unit) {
+  const v = Math.round(n * 100) / 100;
+  return `${v} ${unitWord(u, v)}`;
 }
 
 function guessMeal() {

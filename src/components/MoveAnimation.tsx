@@ -7,13 +7,13 @@ import type { MoveAnim } from '../lib/moves/figure';
 import { C } from './ui';
 
 const P: Palette = {
-  near: C.primary,
+  near: '#6236D3',
   far: '#B9A6EE',
   equip: '#4A4453',
   equipFill: '#E8E3EE',
   pad: '#CFC6DC',
   ground: '#BDB6C6',
-  ball: C.accent,
+  ball: '#C8461A',
   text: '#4A4453',
   ink: '#241F2B',
   skin: '#FFFFFF',
@@ -128,7 +128,29 @@ function Toggle({ label, on, onPress }: { label: string; on: boolean; onPress: (
         opacity: pressed ? 0.8 : 1,
       })}
     >
-      <Text style={{ color: on ? '#fff' : C.primary, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color: on ? C.onPrimary : C.primary, fontWeight: '600' }}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** A small still picture of the move, for lists. */
+export function MoveThumb({ anim, size = 52 }: { anim: MoveAnim; size?: number }) {
+  const c = useMemo(() => compile(anim), [anim]);
+  const b = useMemo(() => {
+    const r = bounds(c);
+    const pad = 0.1;
+    const side = Math.max(r.w, r.h) + 2 * pad;
+    return { x: r.x + r.w / 2 - side / 2, y: r.y + r.h / 2 - side / 2, side };
+  }, [c]);
+  const shapes = useMemo(() => shapesAt(c, c.times[1]?.start ?? c.total / 2, P), [c]);
+  return (
+    <View style={{ width: size, height: size, borderRadius: 12, backgroundColor: '#FBFAFD', borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
+      <Svg width="100%" height="100%" viewBox={`${b.x} ${-(b.y + b.side)} ${b.side} ${b.side}`} preserveAspectRatio="xMidYMid meet">
+        <Line x1={b.x} y1={0} x2={b.x + b.side} y2={0} stroke={P.ground} strokeWidth={0.02} />
+        {shapes.map((s, i) => (
+          <ShapeEl key={i} s={s} />
+        ))}
+      </Svg>
+    </View>
   );
 }

@@ -5,7 +5,9 @@ import { Stack } from 'expo-router/stack';
 import { useAuth } from '../lib/auth';
 import { supabase, errorText } from '../lib/supabase';
 import { confirm } from '../lib/confirm';
-import { getCoachNotes, getPlanFor } from '../lib/api';
+import { getCoachNotes, getPlanFor, getRecentWorkouts } from '../lib/api';
+import { buildHistory, Past, pastText, restSeconds } from '../lib/history';
+import { Rest, RestTimer } from '../components/RestTimer';
 import { clearDraft, loadDraft, saveDraft } from '../lib/draft';
 import { isValidISO, nice, today } from '../lib/dates';
 import { findMove } from '../lib/moves/library';
@@ -14,6 +16,7 @@ import type { CoachNote, ExerciseMode, ExerciseRow, ExerciseStatus, SetRow, Work
 import { WORKOUT_KINDS } from '../lib/types';
 import { Body, Button, C, Card, Chips, DateField, ErrorText, Field, H2, Loading, NumField, Pill, Row, Scale, Screen, Sub, cap, s as ui } from '../components/ui';
 import { PainPills } from '../components/WorkoutBits';
+import { MoveThumb } from '../components/MoveAnimation';
 import { CoachNotesCard } from '../components/CoachNotes';
 
 type Kind = (typeof WORKOUT_KINDS)[number];
@@ -53,6 +56,15 @@ export default function WorkoutScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [rest, setRest] = useState<Rest>(null);
+  const [history, setHistory] = useState<{ fn: (n: string) => Past | undefined }>({ fn: () => undefined });
+
+  useEffect(() => {
+    if (!userId) return;
+    getRecentWorkouts(userId, 80)
+      .then((ws) => setHistory({ fn: buildHistory(ws, params.id) }))
+      .catch(() => {});
+  }, [userId, params.id]);
   const initial = useRef<string>('');
   const ready = useRef(false);
 
@@ -221,6 +233,7 @@ export default function WorkoutScreen() {
   }
 
   return (
+    <View style={{ flex: 1 }}>
     <Screen edges={[]}>
       <Stack.Screen options={{ title: params.id ? 'Edit workout' : 'Log a workout' }} />
       {restored ? (
@@ -245,7 +258,11 @@ export default function WorkoutScreen() {
           e={e}
           showGroup={!!e.group && e.group !== form.exercises[i - 1]?.group}
           onChange={(p) => updateEx(i, p)}
-          onSet={(k, p) => updateSet(i, k, p)}
+          onSet={(k, p) => {
+            updateSet(i, k, p);
+            if (p.done) setRest({ endAt: Date.now() + restSeconds(e) * 1000, total: restSeconds(e), label: e.name || 'this set' });
+          }}
+          past={e.name ? history.fn(e.name) : undefined}
           onRemove={() => setForm((f) => ({ ...f, exercises: f.exercises.filter((_, j) => j !== i) }))}
         />
       ))}
@@ -266,7 +283,10 @@ export default function WorkoutScreen() {
       <ErrorText>{error}</ErrorText>
       <Button title={params.id ? 'Save changes' : 'Save workout'} onPress={save} loading={busy} />
       {params.id ? <Button kind="danger" title="Delete workout" onPress={remove} style={{ marginTop: 10 }} /> : null}
+      {rest ? <View style={{ height: 110 }} /> : null}
     </Screen>
+    <RestTimer rest={rest} onChange={setRest} />
+    </View>
   );
 }
 
@@ -298,8 +318,10 @@ function ExerciseCard({
   onChange,
   onSet,
   onRemove,
+  past,
 }: {
   e: ExerciseRow;
+  past?: Past;
   showGroup: boolean;
   onChange: (p: Partial<ExerciseRow>) => void;
   onSet: (k: number, p: Partial<SetRow>) => void;
@@ -310,6 +332,8 @@ function ExerciseCard({
   const mode: ExerciseMode = e.mode ?? 'weights';
   const swapped = !!e.planned_name && e.name.trim() !== e.planned_name;
   const needsComment = status !== 'done' || swapped;
+  const top = Math.max(0, ...e.sets.map((st) => parseFloat(st.weight ?? '') || 0));
+  const pr = past && past.best > 0 && top > past.best ? top : 0;
   const placeholder =
     status === 'skipped' ? 'Why did you skip it?' : status === 'changed' || swapped ? 'What did you do instead, and why?' : 'Anything to tell your coach';
 
@@ -330,13 +354,32 @@ function ExerciseCard({
         {e.planned ? <Sub style={{ marginBottom: 4 }}>Plan: {e.planned}</Sub> : null}
         {e.plan_notes ? <Sub style={{ marginBottom: 8 }}>{e.plan_notes}</Sub> : null}
         {demoFor(e) ? (
-          <Text
-            accessibilityRole="link"
+          <Pressable
+            accessibilityRole="button"
             onPress={() => router.push({ pathname: '/exercise', params: { name: demoFor(e) } })}
-            style={{ color: C.primary, fontWeight: '600', paddingVertical: 4, marginBottom: 6 }}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8, opacity: pressed ? 0.6 : 1 })}
           >
-            ▶ How to do it
-          </Text>
+            <MoveThumb anim={findMove(demoFor(e))!.anim} size={44} />
+            <Text style={{ color: C.primary, fontWeight: '700' }}>▶ How to do it</Text>
+          </Pressable>
+        ) : null}
+        {past && status !== 'skipped' && mode !== 'check' ? (
+          <View style={{ backgroundColor: C.partnerSoft, borderRadius: 10, padding: 10, marginBottom: 8 }}>
+            <Text style={{ color: C.text, fontSize: 14 }}>
+              <Text style={{ fontWeight: '700' }}>Last time ({nice(past.date)}): </Text>
+              {pastText(past.sets) || 'logged'}
+            </Text>
+            {pr ? <Text style={{ color: C.good, fontWeight: '800', marginTop: 4 }}>New best! {pr} lb (was {past.best} lb)</Text> : null}
+            {!e.sets.some((st) => st.reps || st.weight || st.time || st.distance) && past.sets.length ? (
+              <Button
+                small
+                kind="ghost"
+                title="Use last time's numbers"
+                onPress={() => onChange({ sets: past.sets.map((x) => ({ ...x, done: false })) })}
+                style={{ alignSelf: 'flex-start', marginTop: 2, paddingHorizontal: 0 }}
+              />
+            ) : null}
+          </View>
         ) : null}
 
         <Chips
@@ -352,7 +395,7 @@ function ExerciseCard({
         {status !== 'skipped' && mode !== 'check' ? (
           <>
             <Chips options={MODES} value={mode === 'cardio' ? 'cardio' : 'weights'} onChange={(v) => onChange({ mode: v })} labels={MODE_LABEL} color={C.partner} />
-            <SetTable e={e} mode={mode} onSet={onSet} onChange={onChange} />
+            <SetTable e={e} mode={mode} onSet={onSet} onChange={onChange} past={past} />
           </>
         ) : null}
 
@@ -373,7 +416,7 @@ function ExerciseCard({
   );
 }
 
-function SetTable({ e, mode, onSet, onChange }: { e: ExerciseRow; mode: ExerciseMode; onSet: (k: number, p: Partial<SetRow>) => void; onChange: (p: Partial<ExerciseRow>) => void }) {
+function SetTable({ e, mode, onSet, onChange, past }: { e: ExerciseRow; mode: ExerciseMode; onSet: (k: number, p: Partial<SetRow>) => void; onChange: (p: Partial<ExerciseRow>) => void; past?: Past }) {
   const cardio = mode === 'cardio';
   const cols: { key: keyof SetRow; label: string; ph: string; numeric?: boolean }[] = cardio
     ? [
@@ -394,6 +437,7 @@ function SetTable({ e, mode, onSet, onChange }: { e: ExerciseRow; mode: Exercise
             {c.label}
           </Text>
         ))}
+        <Text style={[ui.hint, { width: 44, textAlign: 'center' }]}>Done</Text>
         <View style={{ width: 28 }} />
       </Row>
       {e.sets.map((st, k) => (
@@ -403,14 +447,28 @@ function SetTable({ e, mode, onSet, onChange }: { e: ExerciseRow; mode: Exercise
             <TextInput
               key={c.key}
               style={[ui.input, cell]}
-              value={st[c.key] ?? ''}
+              value={(st[c.key] as string | undefined) ?? ''}
               onChangeText={(t) => onSet(k, { [c.key]: c.key === 'weight' ? t.replace(/[^0-9.]/g, '') : t })}
               inputMode={c.key === 'weight' ? 'decimal' : c.numeric ? 'numeric' : 'text'}
               keyboardType={c.key === 'weight' ? 'decimal-pad' : c.numeric ? 'number-pad' : 'default'}
-              placeholder={c.ph}
-              placeholderTextColor="#bbb"
+              placeholder={past?.sets[k]?.[c.key] ? String(past.sets[k][c.key]) : c.ph}
+              placeholderTextColor={C.dark ? '#6E6680' : '#A8A1B3'}
             />
           ))}
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: !!st.done }}
+            accessibilityLabel={`Set ${k + 1} done`}
+            onPress={() => {
+              const fill: Partial<SetRow> = {};
+              // Ticking an empty set uses the numbers shown in gray (last time's).
+              if (!st.done) cols.forEach((c) => { const v = past?.sets[k]?.[c.key]; if (!st[c.key] && typeof v === 'string' && v) (fill as Record<string, string>)[c.key] = v; });
+              onSet(k, { ...fill, done: !st.done });
+            }}
+            style={({ pressed }) => ({ width: 40, height: 40, marginHorizontal: 2, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: st.done ? C.good : C.field, borderWidth: 1, borderColor: st.done ? C.good : C.line, opacity: pressed ? 0.7 : 1 })}
+          >
+            <Text style={{ color: st.done ? C.onPrimary : C.sub, fontSize: 18, fontWeight: '800' }}>✓</Text>
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Remove set" onPress={() => onChange({ sets: e.sets.filter((_, m) => m !== k) })} style={{ width: 28, alignItems: 'center' }}>
             <Text style={{ color: C.bad, fontSize: 18, fontWeight: '700' }}>x</Text>
           </Pressable>
@@ -421,7 +479,7 @@ function SetTable({ e, mode, onSet, onChange }: { e: ExerciseRow; mode: Exercise
         kind="secondary"
         title={cardio ? 'Add round' : 'Add set'}
         style={{ alignSelf: 'flex-start', marginTop: 4 }}
-        onPress={() => onChange({ sets: [...e.sets, e.sets.length ? { ...e.sets[e.sets.length - 1] } : blankSet()] })}
+        onPress={() => onChange({ sets: [...e.sets, e.sets.length ? { ...e.sets[e.sets.length - 1], done: false } : blankSet()] })}
       />
     </>
   );

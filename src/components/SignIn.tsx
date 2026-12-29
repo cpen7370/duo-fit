@@ -55,6 +55,7 @@ export default function SignIn() {
         <Text style={{ fontSize: 44 }}>💪</Text>
         <H1>Duo Fit</H1>
         <Sub>Train together for HYROX doubles</Sub>
+        <Sub style={{ marginTop: 4, fontSize: 12 }}>Free. No ads. Only your partner and coach see your data.</Sub>
       </View>
       <Card>
         <Chips<Mode>

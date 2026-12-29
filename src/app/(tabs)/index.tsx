@@ -130,13 +130,13 @@ export default function Home() {
       ))}
 
       {next ? (
-        <Card tint={C.primary}>
-          <Text style={{ color: '#E4D9FA', fontWeight: '600' }}>
+        <Card tint={C.hero}>
+          <Text style={{ color: C.onHeroSub, fontWeight: '600' }}>
             Next up{next.duration_min ? ` · ${next.duration_min} min` : ''}
             {todayPlan!.sessions.length > 1 ? ` · ${nextIdx + 1} of ${todayPlan!.sessions.length}` : ''}
           </Text>
-          <Text style={{ color: '#fff', fontSize: 21, fontWeight: '800', marginTop: 2 }}>{next.title}</Text>
-          <Text style={{ color: '#E4D9FA', marginTop: 4 }}>{next.exercises.length} exercises</Text>
+          <Text style={{ color: C.onHero, fontSize: 21, fontWeight: '800', marginTop: 2 }}>{next.title}</Text>
+          <Text style={{ color: C.onHeroSub, marginTop: 4 }}>{next.exercises.length} exercises</Text>
           <Button
             title="Start workout"
             kind="secondary"
@@ -144,7 +144,7 @@ export default function Home() {
             style={{ marginTop: 12 }}
           />
           <Pressable accessibilityRole="button" onPress={() => setShowPlan(!showPlan)} style={{ paddingVertical: 10, alignItems: 'center' }}>
-            <Text style={{ color: '#fff', fontWeight: '700' }}>{showPlan ? 'Hide exercises' : 'See exercises'}</Text>
+            <Text style={{ color: C.onHero, fontWeight: '700' }}>{showPlan ? 'Hide exercises' : 'See exercises'}</Text>
           </Pressable>
         </Card>
       ) : (

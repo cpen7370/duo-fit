@@ -17,7 +17,7 @@ export type Team = {
   race_date: string;
 };
 
-export type SetRow = { reps?: string; weight?: string; time?: string; distance?: string; pace?: string };
+export type SetRow = { reps?: string; weight?: string; time?: string; distance?: string; pace?: string; /** Ticked while logging. */ done?: boolean };
 /** weights: reps and weight. cardio: time, distance and pace. check: just done or not (like a warm up). */
 export type ExerciseMode = 'weights' | 'cardio' | 'check';
 /** done: as planned. changed: did something else or did it differently. skipped: did not do it. */

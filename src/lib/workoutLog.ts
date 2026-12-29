@@ -95,7 +95,7 @@ export function cleanForSave(exercises: ExerciseRow[]): ExerciseRow[] {
   return exercises
     .filter((e) => e.name.trim())
     .map((e) => {
-      const out: ExerciseRow = { ...e, name: e.name.trim(), sets: e.status === 'skipped' || e.mode === 'check' ? [] : e.sets.filter((st) => Object.values(st).some((v) => String(v ?? '').trim())) };
+      const out: ExerciseRow = { ...e, name: e.name.trim(), sets: e.status === 'skipped' || e.mode === 'check' ? [] : e.sets.filter((st) => Object.entries(st).some(([k, v]) => k !== 'done' && String(v ?? '').trim())) };
       if (!out.comment?.trim()) delete out.comment;
       return out;
     });

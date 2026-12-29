@@ -18,6 +18,7 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: C.sub,
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
         sceneStyle: { backgroundColor: C.bg },
+        tabBarStyle: { backgroundColor: C.card, borderTopColor: C.line },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('home') }} />

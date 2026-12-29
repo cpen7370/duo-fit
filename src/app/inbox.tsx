@@ -77,8 +77,8 @@ export default function InboxScreen() {
           }}
         >
           {m.from === 'coach' ? <Text style={{ color: C.primary, fontWeight: '700', marginBottom: 2 }}>Coach</Text> : null}
-          <Text style={{ color: m.from === 'me' ? '#fff' : C.text, fontSize: 15, lineHeight: 21 }}>{m.text}</Text>
-          <Text style={{ color: m.from === 'me' ? '#E4D9FA' : C.sub, fontSize: 12, marginTop: 4 }}>
+          <Text style={{ color: m.from === 'me' ? C.onPrimary : C.text, fontSize: 15, lineHeight: 21 }}>{m.text}</Text>
+          <Text style={{ color: m.from === 'me' ? C.onPrimarySub : C.sub, fontSize: 12, marginTop: 4 }}>
             {when(m.at)}
             {m.from === 'me' ? (m.done ? '  ·  Seen by coach' : '  ·  Waiting for coach') : ''}
           </Text>

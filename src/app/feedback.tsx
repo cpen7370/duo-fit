@@ -6,12 +6,12 @@ import { errorText } from '../lib/supabase';
 import { FEEDBACK_KINDS, FeedbackItem, FeedbackKind, KIND_LABEL, SCREENS, loadFeedback, sendFeedback } from '../lib/feedback';
 import { Button, C, Card, Chips, ErrorText, H2, Pill, Screen, Sub, s as ui } from '../components/ui';
 
-const STATUS: Record<NonNullable<FeedbackItem['status']>, [string, string, string]> = {
+const statusStyle = (): Record<NonNullable<FeedbackItem['status']>, [string, string, string]> => ({
   seen: ['Seen', C.primary, C.primarySoft],
   planned: ['Planned', C.partner, C.partnerSoft],
   done: ['Done', C.good, C.goodSoft],
   'not now': ['Not now', C.sub, C.line],
-};
+});
 
 export default function FeedbackScreen() {
   const { userId } = useAuth();
@@ -69,7 +69,7 @@ export default function FeedbackScreen() {
         <Card>
           <H2>Your feedback</H2>
           {[...items].reverse().map((f) => {
-            const st = f.status ? STATUS[f.status] : null;
+            const st = f.status ? statusStyle()[f.status] : null;
             return (
               <View key={f.id} style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10, marginTop: 10 }}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>

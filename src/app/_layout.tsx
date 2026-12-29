@@ -3,6 +3,7 @@ import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../lib/auth';
+import { ThemeProvider, Themed, useTheme } from '../lib/theme';
 import { isConfigured } from '../lib/supabase';
 import { C, Loading, Screen, H1, Body } from '../components/ui';
 import SignIn from '../components/SignIn';
@@ -28,6 +29,8 @@ function Gate() {
     <Stack
       screenOptions={{
         headerTintColor: C.primary,
+        headerStyle: { backgroundColor: C.card },
+        headerShadowVisible: false,
         headerTitleStyle: { color: C.text, fontWeight: '700' },
         contentStyle: { backgroundColor: C.bg },
         headerBackTitle: 'Back',
@@ -53,13 +56,22 @@ function Gate() {
   );
 }
 
+function Bar() {
+  const { dark } = useTheme();
+  return <StatusBar style={dark ? 'light' : 'dark'} />;
+}
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <AuthProvider>
-        <Gate />
-      </AuthProvider>
+      <ThemeProvider>
+        <Bar />
+        <AuthProvider>
+          <Themed>
+            <Gate />
+          </Themed>
+        </AuthProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

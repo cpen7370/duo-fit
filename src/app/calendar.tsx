@@ -65,10 +65,10 @@ export default function Calendar() {
                     backgroundColor: isSel ? C.primary : race ? C.accentSoft : d === t ? C.primarySoft : 'transparent',
                   }}
                 >
-                  <Text style={{ color: isSel ? '#fff' : inMonth ? C.text : '#C4BECC', fontWeight: d === t ? '800' : '500' }}>{parseISO(d).getDate()}</Text>
+                  <Text style={{ color: isSel ? C.onPrimary : inMonth ? C.text : C.dark ? '#5E5670' : '#A8A1B3', fontWeight: d === t ? '800' : '500' }}>{parseISO(d).getDate()}</Text>
                   <View style={{ flexDirection: 'row', gap: 2, height: 6, marginTop: 2 }}>
                     {Array.from({ length: Math.min(n, 3) }).map((_, i) => (
-                      <View key={i} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: isSel ? '#fff' : C.accent }} />
+                      <View key={i} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: isSel ? C.onPrimary : C.accent }} />
                     ))}
                   </View>
                 </View>

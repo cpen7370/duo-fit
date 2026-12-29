@@ -1,9 +1,10 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { describeExercise, PlanDay } from '../lib/plan';
 import { nice } from '../lib/dates';
 import { findMove } from '../lib/moves/library';
+import { MoveThumb } from './MoveAnimation';
 import { Button, C, Card, H2, Pill, Sub } from './ui';
 
 export function PlanDayCard({ day, canLog, title }: { day: PlanDay; canLog: boolean; title?: string }) {
@@ -27,29 +28,32 @@ export function PlanDayCard({ day, canLog, title }: { day: PlanDay; canLog: bool
                 {e.group_notes ? <Sub>{e.group_notes}</Sub> : null}
               </View>
             ) : null}
-            <Text style={{ color: C.text, marginTop: 4 }}>
-              • {e.name}
-              {describeExercise(e) ? <Text style={{ color: C.sub }}>{`  ${describeExercise(e)}`}</Text> : null}
-              {e.notes ? <Text style={{ color: C.sub }}>{`\n   ${e.notes}`}</Text> : null}
-            </Text>
-            {findMove(e.name) ? (
-              <Text
-                accessibilityRole="link"
-                onPress={() => router.push({ pathname: '/exercise', params: { name: e.name } })}
-                style={{ color: C.primary, fontWeight: '600', marginLeft: 12, paddingVertical: 4 }}
-              >
-                ▶ How to do it
-              </Text>
-            ) : null}
+            <Pressable
+              accessibilityRole={findMove(e.name) ? 'button' : undefined}
+              accessibilityLabel={findMove(e.name) ? `${e.name}. Show how to do it` : e.name}
+              disabled={!findMove(e.name)}
+              onPress={() => router.push({ pathname: '/exercise', params: { name: e.name } })}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line, opacity: pressed ? 0.6 : 1 })}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: C.text, fontWeight: '600', fontSize: 15 }}>{e.name}</Text>
+                {describeExercise(e) ? <Text style={{ color: C.sub, fontSize: 13 }}>{describeExercise(e)}</Text> : null}
+                {e.notes ? <Text style={{ color: C.sub, fontSize: 13 }}>{e.notes}</Text> : null}
+              </View>
+              {findMove(e.name) ? (
+                <View style={{ alignItems: 'center' }}>
+                  <MoveThumb anim={findMove(e.name)!.anim} />
+                  <Text style={{ color: C.primary, fontWeight: '700', fontSize: 11, marginTop: 2 }}>▶ Demo</Text>
+                </View>
+              ) : null}
+            </Pressable>
             </React.Fragment>
           ))}
           {s.notes ? <Sub style={{ marginTop: 4 }}>{s.notes}</Sub> : null}
           {canLog ? (
             <Button
-              small
-              kind="secondary"
-              style={{ marginTop: 8, alignSelf: 'flex-start' }}
-              title="Log this workout"
+              style={{ marginTop: 10 }}
+              title={day.sessions.length > 1 ? `Start: ${s.title}` : 'Start this workout'}
               onPress={() => router.push({ pathname: '/workout', params: { date: day.date, planDate: day.date, planIdx: String(i) } })}
             />
           ) : null}

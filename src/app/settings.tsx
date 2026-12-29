@@ -1,13 +1,16 @@
+import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { supabase, errorText } from '../lib/supabase';
 import { isValidISO, niceYear } from '../lib/dates';
-import { Button, C, Card, ErrorText, Field, H2, NumField, Row, Screen, Sub } from '../components/ui';
+import { Button, C, Card, Chips, ErrorText, Field, H2, NumField, Row, Screen, Sub } from '../components/ui';
+import { useTheme } from '../lib/theme';
 
 const SHOW_PLACEHOLDER = { name: 'NPC Lonestar', date: '2027-08-28' };
 
 export default function Settings() {
+  const theme = useTheme();
   const { profile, team, userId, refresh } = useAuth();
   const [name, setName] = useState('');
   const [cal, setCal] = useState('');
@@ -73,6 +76,15 @@ export default function Settings() {
 
   return (
     <Screen edges={[]}>
+      <Card>
+        <H2>Appearance</H2>
+        <Chips options={['system', 'light', 'dark'] as const} value={theme.mode} onChange={(m) => {
+          if (m === theme.mode) return;
+          theme.setMode(m);
+          // The colors change by redrawing every screen, so come back here after.
+          setTimeout(() => router.push('/settings'), 50);
+        }} labels={{ system: 'Match my phone', light: 'Light', dark: 'Dark' }} />
+      </Card>
       <Card>
         <H2>About me</H2>
         <Field label="First name" value={name} onChangeText={setName} />

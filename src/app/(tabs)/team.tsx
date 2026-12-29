@@ -50,7 +50,8 @@ export default function TeamTab() {
   return (
     <Screen onRefresh={reload} refreshing={loading && data.workouts.length > 0}>
       <H1>Team</H1>
-      <Sub style={{ marginBottom: 12 }}>{team?.name}</Sub>
+      <Sub>{team?.name}</Sub>
+      <Sub style={{ marginBottom: 12, fontSize: 12 }}>🔒 Only you, your partner and your coach can see this. Nothing is public.</Sub>
       <Countdowns team={team} people={[profile, partner]} />
       <ErrorText>{error}</ErrorText>
 
@@ -94,7 +95,7 @@ export default function TeamTab() {
                         backgroundColor: n ? C.partner : d === t ? C.partnerSoft : C.line,
                       }}
                     >
-                      <Text style={{ color: n ? '#fff' : C.sub, fontWeight: '700' }}>{parseISO(d).getDate()}</Text>
+                      <Text style={{ color: n ? C.onPrimary : C.sub, fontWeight: '700' }}>{parseISO(d).getDate()}</Text>
                     </View>
                   </View>
                 );

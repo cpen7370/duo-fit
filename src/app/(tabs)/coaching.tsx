@@ -55,10 +55,10 @@ export default function CoachTab() {
       <Sub style={{ marginBottom: 12 }}>Your plan, check-ins and messages in one place</Sub>
       <ErrorText>{error}</ErrorText>
 
-      <Card tint={C.primary}>
-        <Text style={{ color: '#E4D9FA', fontWeight: '600' }}>This week</Text>
-        <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 2 }}>{data.plan?.title ?? 'No plan yet'}</Text>
-        <Text style={{ color: '#E4D9FA', marginTop: 4 }}>
+      <Card tint={C.hero}>
+        <Text style={{ color: C.onHeroSub, fontWeight: '600' }}>This week</Text>
+        <Text style={{ color: C.onHero, fontSize: 22, fontWeight: '800', marginTop: 2 }}>{data.plan?.title ?? 'No plan yet'}</Text>
+        <Text style={{ color: C.onHeroSub, marginTop: 4 }}>
           {data.plan ? `${done} of ${planned} sessions logged` : 'Your coach adds your plan each Sunday.'}
         </Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>

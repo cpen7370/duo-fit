@@ -147,8 +147,8 @@ export default function FoodEntry() {
                 onPress={() => pick(fd)}
                 style={{ backgroundColor: sel?.id === fd.id ? C.primary : C.primarySoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, maxWidth: '100%' }}
               >
-                <Text style={{ color: sel?.id === fd.id ? '#fff' : C.primary, fontWeight: '600' }}>{fd.name}</Text>
-                <Text style={{ color: sel?.id === fd.id ? '#EEE6FC' : C.sub, fontSize: 12 }}>
+                <Text style={{ color: sel?.id === fd.id ? C.onPrimary : C.primary, fontWeight: '600' }}>{fd.name}</Text>
+                <Text style={{ color: sel?.id === fd.id ? C.onPrimarySub : C.sub, fontSize: 12 }}>
                   {fd.serving}: {fd.kcal} kcal · P {fd.protein}
                 </Text>
               </Pressable>
@@ -167,7 +167,7 @@ export default function FoodEntry() {
                     onPress={() => pick(sel, m)}
                     style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: !grams && mult === m ? C.primary : C.primarySoft }}
                   >
-                    <Text style={{ color: !grams && mult === m ? '#fff' : C.primary, fontWeight: '600' }}>{m === 0.5 ? '½' : m === 1.5 ? '1½' : String(m)}</Text>
+                    <Text style={{ color: !grams && mult === m ? C.onPrimary : C.primary, fontWeight: '600' }}>{m === 0.5 ? '½' : m === 1.5 ? '1½' : String(m)}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -204,7 +204,7 @@ export default function FoodEntry() {
                 }}
                 style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: unit === u ? C.primary : C.primarySoft }}
               >
-                <Text style={{ color: unit === u ? '#fff' : C.primary, fontWeight: '600' }}>{UNIT_NAME[u]}</Text>
+                <Text style={{ color: unit === u ? C.onPrimary : C.primary, fontWeight: '600' }}>{UNIT_NAME[u]}</Text>
               </Pressable>
             ))}
           </View>

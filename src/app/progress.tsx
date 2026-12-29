@@ -68,7 +68,7 @@ export default function Progress() {
         <LineChart
           unit="lb"
           series={[
-            { label: 'Weigh-ins', points: weights, color: '#C9BEE8', dots: true, width: 1.5 },
+            { label: 'Weigh-ins', points: weights, color: C.dark ? '#5B4C86' : '#C9BEE8', dots: true, width: 1.5 },
             { label: '7 day average', points: avg, color: C.primary, width: 3 },
           ]}
         />

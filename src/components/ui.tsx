@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Appearance,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,24 +17,69 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { addDays, isValidISO, nice, today } from '../lib/dates';
 
-export const C = {
-  bg: '#F6F4F1',
+// Colors. Every text color passes WCAG AA (4.5:1) on its background in both
+// themes. Use onPrimary for text on a primary filled area.
+const LIGHT = {
+  dark: false,
+  bg: '#F4F2F7',
   card: '#FFFFFF',
-  text: '#1E1B26',
-  sub: '#6B6577',
-  line: '#E6E1EA',
-  primary: '#6C3BD1', // purple
-  primarySoft: '#EEE6FC',
-  accent: '#F26B3A', // orange
+  field: '#FFFFFF',
+  text: '#17131F',
+  sub: '#5F596B',
+  line: '#E4E0EA',
+  primary: '#6236D3', // purple
+  primarySoft: '#EFE9FD',
+  onPrimary: '#FFFFFF',
+  onPrimarySub: '#E4D9FA',
+  hero: '#6236D3', // big purple cards
+  onHero: '#FFFFFF',
+  onHeroSub: '#E4D9FA',
+  accent: '#C8461A', // orange
   accentSoft: '#FDE9E1',
-  good: '#1F9D6B',
+  good: '#13855A',
   goodSoft: '#DFF4EA',
-  warn: '#D98A00',
-  bad: '#D23B4B',
+  warn: '#9A6200',
+  bad: '#C2303F',
   badSoft: '#FBE3E6',
-  partner: '#0F8BA8', // teal for partner
+  partner: '#0B7B95', // teal for partner
   partnerSoft: '#DDF1F6',
 };
+const DARK: typeof LIGHT = {
+  dark: true,
+  bg: '#0F0B16',
+  card: '#1B1626',
+  field: '#241D33',
+  text: '#F3F0F8',
+  sub: '#A9A2B6',
+  line: '#2F2840',
+  primary: '#9A7BFF',
+  primarySoft: '#2A2140',
+  onPrimary: '#120D1A',
+  onPrimarySub: '#2B1D52',
+  hero: '#3B2A7E',
+  onHero: '#FFFFFF',
+  onHeroSub: '#D3C7F7',
+  accent: '#FF8A5C',
+  accentSoft: '#3A2219',
+  good: '#4FD1A0',
+  goodSoft: '#16302A',
+  warn: '#F0B43C',
+  bad: '#FF7A86',
+  badSoft: '#3A1A20',
+  partner: '#3FC1DE',
+  partnerSoft: '#132E36',
+};
+export type ThemeMode = 'system' | 'light' | 'dark';
+export const C: typeof LIGHT = { ...(Appearance.getColorScheme() === 'dark' ? DARK : LIGHT) };
+
+/** Switch colors. Screens read C when they render, so remount after this. */
+export function applyTheme(mode: ThemeMode) {
+  const dark = mode === 'dark' || (mode === 'system' && Appearance.getColorScheme() === 'dark');
+  Object.assign(C, dark ? DARK : LIGHT);
+  s = makeStyles();
+  return dark;
+}
+
 
 export function Screen({
   children,
@@ -106,7 +152,7 @@ export function Button({
   style?: ViewStyle;
 }) {
   const bg = { primary: C.primary, secondary: C.primarySoft, danger: C.badSoft, ghost: 'transparent', partner: C.partner }[kind];
-  const fg = { primary: '#fff', secondary: C.primary, danger: C.bad, ghost: C.primary, partner: '#fff' }[kind];
+  const fg = { primary: C.onPrimary, secondary: C.primary, danger: C.bad, ghost: C.primary, partner: C.onPrimary }[kind];
   return (
     <Pressable
       accessibilityRole="button"
@@ -239,7 +285,7 @@ export function Chips<T extends string>({
             onPress={() => onChange(o)}
             style={[s.chip, on && { backgroundColor: color, borderColor: color }]}
           >
-            <Text style={[s.chipText, on && { color: '#fff' }]}>{labels?.[o] ?? cap(o)}</Text>
+            <Text style={[s.chipText, on && { color: C.onPrimary }]}>{labels?.[o] ?? cap(o)}</Text>
           </Pressable>
         );
       })}
@@ -286,7 +332,7 @@ export function Scale({
               onPress={() => onChange(on ? null : n)}
               style={[s.scaleBtn, on && { backgroundColor: color, borderColor: color }]}
             >
-              <Text style={[s.scaleText, on && { color: '#fff' }]}>{n}</Text>
+              <Text style={[s.scaleText, on && { color: C.onPrimary }]}>{n}</Text>
             </Pressable>
           );
         })}
@@ -370,7 +416,8 @@ export function ListItem({ title, subtitle, right, onPress, color }: { title: st
 
 export const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 
-export const s = StyleSheet.create({
+function makeStyles() {
+  return StyleSheet.create({
   screen: { padding: 16, paddingBottom: 48 },
   inner: { width: '100%', maxWidth: 640, alignSelf: 'center' },
   h1: { fontSize: 28, fontWeight: '800', color: C.text, marginBottom: 4 },
@@ -383,12 +430,12 @@ export const s = StyleSheet.create({
   btnText: { fontSize: 16, fontWeight: '700' },
   label: { fontSize: 14, fontWeight: '600', color: C.text, marginBottom: 6 },
   hint: { fontSize: 12, color: C.sub, marginTop: 4 },
-  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12, fontSize: 16, color: C.text },
+  input: { backgroundColor: C.field, borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12, fontSize: 16, color: C.text },
   arrow: { width: 44, height: 48, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
   arrowText: { fontSize: 18, fontWeight: '800', color: C.primary },
-  chip: { borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  chip: { borderWidth: 1, borderColor: C.line, backgroundColor: C.field, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   chipText: { fontSize: 14, fontWeight: '600', color: C.text },
-  scaleBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  scaleBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.line, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' },
   scaleText: { fontWeight: '700', color: C.text },
   barLabel: { fontSize: 14, fontWeight: '600', color: C.text },
   barValue: { fontSize: 14, color: C.sub },
@@ -397,3 +444,5 @@ export const s = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
   itemTitle: { fontSize: 16, fontWeight: '600', color: C.text },
 });
+}
+export let s = makeStyles();

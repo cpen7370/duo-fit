@@ -16,6 +16,8 @@ import { PlanDayCard } from '../../components/PlanDayCard';
 import { Rings } from '../../components/Rings';
 import { listDrafts, DraftInfo } from '../../lib/draft';
 import type { CoachNote } from '../../lib/types';
+import { Cheer, loadCheers } from '../../lib/cheers';
+import { getSeen, setSeen } from '../../lib/seen';
 
 type HomeData = {
   plan: PlanRow | null;
@@ -26,6 +28,8 @@ type HomeData = {
   checkin: Checkin | null;
   drafts: DraftInfo[];
   newestNote?: CoachNote;
+  cheer?: Cheer;
+  cheerSeen: string;
 };
 
 export default function Home() {
@@ -35,11 +39,12 @@ export default function Home() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [showPlan, setShowPlan] = useState(false);
+  const [cheerGone, setCheerGone] = useState(false);
 
   const { data, loading, error, reload } = useData<HomeData>(
     async () => {
       const ws = weekStart(t);
-      const [plan, food, weekWorkouts, sessions, weighIns, checkins, drafts, coach] = await Promise.all([
+      const [plan, food, weekWorkouts, sessions, weighIns, checkins, drafts, coach, cheers, cheerSeen] = await Promise.all([
         getPlanFor(userId!, t),
         getFood(userId!, t, t),
         getWorkouts(userId!, ws, addDays(ws, 6)),
@@ -48,12 +53,15 @@ export default function Home() {
         getCheckins(userId!, 1),
         listDrafts(userId!),
         getCoachNotes(userId!).catch(() => [] as CoachNote[]),
+        partner ? loadCheers(partner.id).catch(() => [] as Cheer[]) : Promise.resolve([] as Cheer[]),
+        getSeen(userId!, 'cheer'),
       ]);
       const checkin = checkins[0]?.date === weekSunday(t) ? checkins[0] : null;
-      return { plan, food, weekWorkouts, sessions, weighIns, checkin, drafts, newestNote: coach[0] };
+      const cheer = [...cheers].sort((a, b) => (a.at < b.at ? 1 : -1))[0];
+      return { plan, food, weekWorkouts, sessions, weighIns, checkin, drafts, newestNote: coach[0], cheer, cheerSeen };
     },
-    [userId, team?.id],
-    { plan: null, food: [], weekWorkouts: [], sessions: [], weighIns: [], checkin: null, drafts: [] },
+    [userId, team?.id, partner?.id],
+    { plan: null, food: [], weekWorkouts: [], sessions: [], weighIns: [], checkin: null, drafts: [], cheerSeen: '' },
   );
 
   const targets = dailyTargets(profile, data.plan, t);
@@ -166,6 +174,38 @@ export default function Home() {
       {showPlan && todayPlan ? <PlanDayCard day={todayPlan} canLog title="Today's plan" /> : null}
 
       <CoachNewCard userId={userId} newestNote={data.newestNote} />
+      {data.cheer && data.cheer.at > data.cheerSeen && !cheerGone ? (
+        <Card tint={C.partnerSoft}>
+          <Row style={{ alignItems: 'center' }}>
+            <Text style={{ fontSize: 32 }}>{data.cheer.emoji}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: C.text, fontWeight: '800', fontSize: 16 }}>{partner?.display_name ?? 'Your partner'} cheered your workout</Text>
+              {data.cheer.text ? <Text style={{ color: C.text, marginTop: 2 }}>"{data.cheer.text}"</Text> : null}
+            </View>
+          </Row>
+          <Row style={{ marginTop: 10 }}>
+            <Button
+              small
+              kind="partner"
+              title="See it"
+              onPress={() => {
+                setSeen(userId!, 'cheer', data.cheer!.at);
+                setCheerGone(true);
+                router.push({ pathname: '/workout', params: { id: data.cheer!.workout_id } });
+              }}
+            />
+            <Button
+              small
+              kind="ghost"
+              title="Got it"
+              onPress={() => {
+                setSeen(userId!, 'cheer', data.cheer!.at);
+                setCheerGone(true);
+              }}
+            />
+          </Row>
+        </Card>
+      ) : null}
 
       {checkinDue ? (
         <Card tint={C.accentSoft}>

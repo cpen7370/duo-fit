@@ -8,6 +8,8 @@ import { confirm } from '../lib/confirm';
 import { getCoachNotes, getPlanFor, getRecentWorkouts } from '../lib/api';
 import { buildHistory, Past, pastText, restSeconds } from '../lib/history';
 import { Rest, RestTimer } from '../components/RestTimer';
+import { Cheer, cheerFor, loadCheers, setCheer } from '../lib/cheers';
+import { CheerBar, CheerNote } from '../components/Cheers';
 import { clearDraft, loadDraft, saveDraft } from '../lib/draft';
 import { isValidISO, nice, today } from '../lib/dates';
 import { findMove } from '../lib/moves/library';
@@ -57,6 +59,9 @@ export default function WorkoutScreen() {
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [rest, setRest] = useState<Rest>(null);
+  const [cheers, setCheers] = useState<Cheer[]>([]);
+  const [cheerText, setCheerText] = useState('');
+  const [cheerMsg, setCheerMsg] = useState('');
   const [history, setHistory] = useState<{ fn: (n: string) => Past | undefined }>({ fn: () => undefined });
 
   useEffect(() => {
@@ -122,6 +127,19 @@ export default function WorkoutScreen() {
   }, [params.id, params.planDate, params.planIdx, userId, reloadKey]);
 
   const readOnly = !!owner && owner !== userId;
+
+  // Cheers: on a partner's workout, the ones I gave; on mine, the ones my partner gave.
+  useEffect(() => {
+    if (!params.id || !userId || loading) return;
+    const from = readOnly ? userId : partner?.id;
+    if (!from) return;
+    loadCheers(from)
+      .then((c) => {
+        setCheers(c);
+        if (readOnly) setCheerText(cheerFor(c, params.id!)?.text ?? '');
+      })
+      .catch(() => {});
+  }, [params.id, userId, partner?.id, readOnly, loading]);
 
   // Keep a copy on the phone after every change, so nothing is lost if the app closes.
   useEffect(() => {
@@ -206,6 +224,31 @@ export default function WorkoutScreen() {
             <PainPills w={{ knee_pain: form.knee, back_pain: form.back } as Workout} />
           </Row>
         </Card>
+        <Card tint={C.partnerSoft}>
+          <H2>Cheer {partner?.display_name ?? 'your partner'} on</H2>
+          <CheerBar myId={userId!} workoutId={params.id!} name={partner?.display_name ?? 'your partner'} mine={cheerFor(cheers, params.id!)} onChange={setCheers} />
+          {cheerFor(cheers, params.id!) ? (
+            <>
+              <Field label="Add a few words (optional)" value={cheerText} onChangeText={(t) => { setCheerText(t); setCheerMsg(''); }} placeholder="So proud of you!" style={{ marginTop: 10, marginBottom: 6 }} />
+              <Button
+                small
+                kind="partner"
+                title="Send note"
+                disabled={(cheerFor(cheers, params.id!)?.text ?? '') === cheerText.trim()}
+                onPress={async () => {
+                  try {
+                    setCheers(await setCheer(userId!, params.id!, cheerFor(cheers, params.id!)!.emoji, cheerText));
+                    setCheerMsg('Sent!');
+                  } catch (x) {
+                    setCheerMsg(errorText(x));
+                  }
+                }}
+                style={{ alignSelf: 'flex-start' }}
+              />
+              {cheerMsg ? <Sub style={{ marginTop: 4 }}>{cheerMsg}</Sub> : null}
+            </>
+          ) : null}
+        </Card>
         <ChangesCard devs={devs} />
         {form.exercises.map((e, i) => (
           <Card key={i}>
@@ -243,6 +286,7 @@ export default function WorkoutScreen() {
         </Card>
       ) : null}
       <CoachNotesCard notes={coach} title="Coach feedback" />
+      {params.id ? <CheerNote cheer={cheerFor(cheers, params.id)} name={partner?.display_name ?? 'Your partner'} /> : null}
       <Card>
         <DateField label="Day" value={form.date} onChange={set('date')} />
         <Field label="Name" value={form.title} onChangeText={set('title')} placeholder="Lower body strength" />

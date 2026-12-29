@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Text, View, Platform } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '../../lib/auth';
 import { useData } from '../../lib/useData';
@@ -36,6 +36,12 @@ export default function Me() {
         <ListItem title="Goals and milestones" subtitle={`${open.length} open, ${data.goals.length - open.length} done`} color={C.accent} onPress={() => router.push('/goals')} />
         <ListItem title="Joint calendar" subtitle={partner ? `Sessions with ${partner.display_name}` : 'Partner sessions'} color={C.partner} onPress={() => router.push('/calendar')} />
         <ListItem title="Exercise guide" subtitle="Demos and how to do each exercise" color={C.good} onPress={() => router.push('/exercises')} />
+        <ListItem
+          title={Platform.OS === 'android' ? 'Health Connect' : 'Apple Health'}
+          subtitle={Platform.OS === 'android' ? 'Steps, weight and workouts from Google Fit and your watch' : 'Coming when Duo Fit is on the App Store'}
+          color={C.bad}
+          onPress={() => router.push('/health')}
+        />
       </Card>
 
       <Card>

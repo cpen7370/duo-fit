@@ -8,6 +8,8 @@ import { isValidISO, today } from '../lib/dates';
 import type { Food } from '../lib/types';
 import { MEALS } from '../lib/types';
 import { FOODS, FoodItem, scaleFood, searchFoods, servingsLabel } from '../lib/foods';
+import { BarcodeScanner } from '../components/BarcodeScanner';
+import { lookupBarcode, savedScans } from '../lib/barcode';
 import { Button, C, Card, Chips, DateField, ErrorText, Field, H2, Loading, NumField, Row, Screen, Sub, s as ui } from '../components/ui';
 
 export default function FoodEntry() {
@@ -30,6 +32,35 @@ export default function FoodEntry() {
   const [showAll, setShowAll] = useState(false);
   const [added, setAdded] = useState('');
   const [error, setError] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const [code, setCode] = useState('');
+  const [scanMsg, setScanMsg] = useState('');
+  const [looking, setLooking] = useState(false);
+  const [scans, setScans] = useState<FoodItem[]>([]);
+  useEffect(() => {
+    savedScans().then((m) => setScans(Object.values(m).reverse().slice(0, 8)));
+  }, []);
+
+  async function findCode(raw: string) {
+    setScanning(false);
+    setCode(raw);
+    setScanMsg('');
+    setLooking(true);
+    try {
+      const fd = await lookupBarcode(raw);
+      if (fd) {
+        pick(fd);
+        setScans((old) => [fd, ...old.filter((x) => x.id !== fd.id)].slice(0, 8));
+        setScanMsg(`Found: ${fd.name}. 1 serving is ${fd.serving}. Check the numbers below match the label.`);
+      } else {
+        setScanMsg("That barcode is not in the food database yet. Type the label's numbers below and it will be in your recent foods next time.");
+      }
+    } catch (e) {
+      setScanMsg(errorText(e));
+    } finally {
+      setLooking(false);
+    }
+  }
   // Quantity: the numbers typed are for `per` of `unit`; she ate `ate` of them.
   const [unit, setUnit] = useState<Unit>('serving');
   const [per, setPer] = useState('1');
@@ -135,6 +166,33 @@ export default function FoodEntry() {
 
   return (
     <Screen edges={[]}>
+      {!params.id ? (
+        <Card>
+          <H2>Scan a barcode</H2>
+          {scanning ? (
+            <BarcodeScanner onCode={findCode} onClose={() => setScanning(false)} />
+          ) : (
+            <Button title={looking ? 'Looking it up...' : 'Scan with camera'} loading={looking} onPress={() => { setScanMsg(''); setScanning(true); }} />
+          )}
+          <Row style={{ marginTop: 10, alignItems: 'flex-end' }}>
+            <Field label="Or type the barcode number" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, ''))} placeholder="0123456789012" keyboardType="number-pad" style={{ flex: 1, marginBottom: 0 }} />
+            <Button small kind="secondary" title="Find" disabled={code.length < 6 || looking} onPress={() => findCode(code)} style={{ marginBottom: 6 }} />
+          </Row>
+          {scanMsg ? <Sub style={{ marginTop: 8 }}>{scanMsg}</Sub> : null}
+          {scans.length ? (
+            <>
+              <Text style={[ui.label, { marginTop: 12 }]}>Foods you scanned</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {scans.map((fd) => (
+                  <Pressable key={fd.id} accessibilityRole="button" onPress={() => pick(fd)} style={{ backgroundColor: sel?.id === fd.id ? C.primary : C.primarySoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, maxWidth: '100%' }}>
+                    <Text style={{ color: sel?.id === fd.id ? C.onPrimary : C.primary, fontWeight: '600' }}>{fd.name}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : null}
+        </Card>
+      ) : null}
       {!params.id ? (
         <Card>
           <H2>Your usual foods</H2>

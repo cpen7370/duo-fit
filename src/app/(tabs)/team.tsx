@@ -10,14 +10,17 @@ import type { CalSession, Checkin, Food, Goal, PlanRow, Workout } from '../../li
 import { Body, Button, C, Card, Empty, ErrorText, H1, H2, ListItem, Row, Screen, Sub } from '../../components/ui';
 import { Countdowns } from '../../components/Countdowns';
 import { PainPills, workoutSubtitle } from '../../components/WorkoutBits';
+import { CheerBar } from '../../components/Cheers';
+import { Cheer, cheerFor, loadCheers } from '../../lib/cheers';
 import { PlanDayCard } from '../../components/PlanDayCard';
 import { CheckinSummary } from '../../components/CheckinSummary';
 
-type TeamData = { workouts: Workout[]; food: Food[]; checkin: Checkin | null; goals: Goal[]; sessions: CalSession[]; plan: PlanRow | null };
-const EMPTY: TeamData = { workouts: [], food: [], checkin: null, goals: [], sessions: [], plan: null };
+type TeamData = { workouts: Workout[]; food: Food[]; checkin: Checkin | null; goals: Goal[]; sessions: CalSession[]; plan: PlanRow | null; cheers: Cheer[] };
+const EMPTY: TeamData = { workouts: [], food: [], checkin: null, goals: [], sessions: [], plan: null, cheers: [] };
 
 export default function TeamTab() {
-  const { partner, team, profile, refresh } = useAuth();
+  const { partner, team, profile, refresh, userId } = useAuth();
+  const [myCheers, setMyCheers] = useState<Cheer[] | null>(null);
   const [ws, setWs] = useState(weekStart(today()));
   const we = addDays(ws, 6);
   const t = today();
@@ -27,16 +30,18 @@ export default function TeamTab() {
       if (!partner) {
         return { ...EMPTY, sessions: await getSessions(team!.id, ws, we) };
       }
-      const [workouts, food, checkins, goals, sessions, plan] = await Promise.all([
+      const [workouts, food, checkins, goals, sessions, plan, cheers] = await Promise.all([
         getWorkouts(partner.id, ws, we),
         getFood(partner.id, ws, we),
         getCheckins(partner.id, 10),
         getGoals(partner.id),
         getSessions(team!.id, ws, we),
         getPlanFor(partner.id, t >= ws && t <= we ? t : ws),
+        loadCheers(userId!).catch(() => [] as Cheer[]),
       ]);
       const checkin = checkins.find((c) => c.date >= ws && c.date <= we) ?? null;
-      return { workouts, food, checkin, goals, sessions, plan };
+      setMyCheers(null);
+      return { workouts, food, checkin, goals, sessions, plan, cheers };
     },
     [partner?.id, team?.id, ws],
     EMPTY,
@@ -106,14 +111,17 @@ export default function TeamTab() {
               {foodDays ? ` · food logged ${foodDays} day${foodDays === 1 ? '' : 's'}, about ${Math.round(sum(data.food, 'calories') / foodDays)} kcal and ${Math.round(sum(data.food, 'protein') / foodDays)} g protein a day` : ' · no food logged'}
             </Sub>
             {data.workouts.map((w) => (
-              <ListItem
-                key={w.id}
-                color={C.partner}
-                title={w.title}
-                subtitle={workoutSubtitle(w)}
-                right={<PainPills w={w} />}
-                onPress={() => router.push({ pathname: '/workout', params: { id: w.id } })}
-              />
+              <View key={w.id} style={{ borderBottomWidth: 1, borderBottomColor: C.line, paddingBottom: 8 }}>
+                <ListItem
+                  noLine
+                  color={C.partner}
+                  title={w.title}
+                  subtitle={workoutSubtitle(w)}
+                  right={<PainPills w={w} />}
+                  onPress={() => router.push({ pathname: '/workout', params: { id: w.id } })}
+                />
+                <CheerBar myId={userId!} workoutId={w.id} name={name} mine={cheerFor(myCheers ?? data.cheers, w.id)} onChange={setMyCheers} />
+              </View>
             ))}
           </Card>
 

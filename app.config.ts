@@ -32,6 +32,8 @@ const config: ExpoConfig = {
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     softwareKeyboardLayoutMode: 'resize',
+    // Read only: steps, weight and workouts from Health Connect (Google Fit, Samsung Health and others).
+    permissions: ['android.permission.health.READ_STEPS', 'android.permission.health.READ_WEIGHT', 'android.permission.health.READ_EXERCISE'],
     predictiveBackGestureEnabled: false,
   },
   web: {
@@ -49,6 +51,9 @@ const config: ExpoConfig = {
       'expo-splash-screen',
       { image: './assets/splash-icon.png', imageWidth: 200, backgroundColor: '#6C3BD1' },
     ],
+    ['expo-camera', { cameraPermission: 'Duo Fit uses the camera to scan food barcodes.', recordAudioAndroid: false }],
+    'react-native-health-connect',
+    ['expo-build-properties', { android: { minSdkVersion: 26 } }],
   ],
   experiments: { baseUrl },
   extra: {

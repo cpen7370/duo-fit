@@ -59,3 +59,13 @@ is `{ kind: "feedback", items: [{ id, at, kind: "problem" | "idea" |
 "not now", reply? }] }`. The app creates the row on the first send. The coach
 sets `status` and `reply` on each item; the person sees them on the App
 feedback screen. Rows before 2001 are never shown as weekly plans.
+
+## Cheers and health data
+
+- Cheers each person GIVES live in their own `plans` row with `start_date`
+  `2000-01-03`: `data = { kind: "cheers", items: [{ id, at, workout_id, emoji,
+  text? }] }`. The partner reads it to show cheers on their own workouts.
+- Steps from Health Connect (Android) live in a `plans` row with `start_date`
+  `2000-01-04`: `data = { kind: "health", synced_at, steps: { "YYYY-MM-DD":
+  count } }`. Weigh-ins and workouts brought in from Health Connect go into the
+  normal tables; imported workouts have `[from health: <id>]` in their notes.

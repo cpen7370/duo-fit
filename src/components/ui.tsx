@@ -400,9 +400,9 @@ export function Pill({ text, color = C.primary, bg = C.primarySoft }: { text: st
   );
 }
 
-export function ListItem({ title, subtitle, right, onPress, color }: { title: string; subtitle?: string; right?: React.ReactNode; onPress?: () => void; color?: string }) {
+export function ListItem({ title, subtitle, right, onPress, color, noLine }: { title: string; subtitle?: string; right?: React.ReactNode; onPress?: () => void; color?: string; noLine?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [s.item, pressed && { opacity: 0.7 }]}>
+    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [s.item, noLine && { borderBottomWidth: 0, paddingBottom: 4 }, pressed && { opacity: 0.7 }]}>
       {color ? <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: color }} /> : null}
       <View style={{ flex: 1 }}>
         <Text style={s.itemTitle}>{title}</Text>

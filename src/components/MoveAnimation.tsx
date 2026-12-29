@@ -1,12 +1,29 @@
 // Plays an exercise demo: the figure from lib/moves drawn with react-native-svg.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Svg, { Circle, Line, Path, Polyline, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { bounds, compile, Palette, Pt, Shape, shapesAt } from '../lib/moves/figure';
 import type { MoveAnim } from '../lib/moves/figure';
 import { C } from './ui';
 
-const P: Palette = { near: C.primary, far: '#B9A6EE', equip: '#4A4453', equipFill: '#E8E3EE', pad: '#CFC6DC', ground: '#BDB6C6', ball: C.accent, text: '#4A4453' };
+const P: Palette = {
+  near: C.primary,
+  far: '#B9A6EE',
+  equip: '#4A4453',
+  equipFill: '#E8E3EE',
+  pad: '#CFC6DC',
+  ground: '#BDB6C6',
+  ball: C.accent,
+  text: '#4A4453',
+  ink: '#241F2B',
+  skin: '#FFFFFF',
+  skinFar: '#E9E6EE',
+  top: '#B79DF0',
+  topFar: '#8E78C9',
+  shoe: '#3B3446',
+  hair: '#3B3446',
+  mat: '#9FD8CB',
+};
 
 const tf = (p: Pt) => `${p[0].toFixed(3)},${(-p[1]).toFixed(3)}`;
 
@@ -34,6 +51,8 @@ function ShapeEl({ s }: { s: Shape }) {
           transform={s.angle ? `rotate(${-s.angle} ${s.x} ${-s.y})` : undefined}
         />
       );
+    case 'blob':
+      return <Polygon points={s.pts.map(tf).join(' ')} fill={s.fill} stroke={s.stroke ?? 'none'} strokeWidth={s.sw ?? 0} strokeLinejoin="round" />;
     case 'text':
       return (
         <SvgText x={s.at[0]} y={-s.at[1]} fontSize={s.size} fill={s.color}>

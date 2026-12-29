@@ -42,6 +42,8 @@ export type MoveAnim = {
   props?: Prop[];
   /** Ground moves left at this speed (m/s), for walking and pushing in place. */
   scroll?: number;
+  /** Draw an exercise mat on the floor under the figure. */
+  mat?: boolean;
 };
 
 export const LEN: Record<Bone, number> = {
@@ -277,9 +279,28 @@ export type Shape =
   | { t: 'spine'; a: Pt; b: Pt; c: Pt; w: number; color: string }
   | { t: 'circle'; c: Pt; r: number; fill: string; stroke?: string; sw?: number }
   | { t: 'rect'; x: number; y: number; w: number; h: number; r: number; fill: string; stroke?: string; angle?: number }
-  | { t: 'text'; at: Pt; text: string; color: string; size: number };
+  | { t: 'text'; at: Pt; text: string; color: string; size: number }
+  | { t: 'blob'; pts: Pt[]; fill: string; stroke?: string; sw?: number };
 
-export type Palette = { near: string; far: string; equip: string; equipFill: string; pad: string; ground: string; ball: string; text: string };
+export type Palette = {
+  near: string;
+  far: string;
+  equip: string;
+  equipFill: string;
+  pad: string;
+  ground: string;
+  ball: string;
+  text: string;
+  /** Outlined person (optional: without these the stick figure is drawn). */
+  ink?: string;
+  skin?: string;
+  skinFar?: string;
+  top?: string;
+  topFar?: string;
+  shoe?: string;
+  hair?: string;
+  mat?: string;
+};
 
 const isPt = (v: unknown): v is Pt => Array.isArray(v);
 
@@ -306,11 +327,16 @@ function propShapes(prop: Prop, s: Solved, P: Palette): Shape[] {
       const k = prop.size ?? 1;
       if (prop.kind === 'dumbbell')
         return [
-          { t: 'rect', x: c[0] - 0.09 * k, y: c[1] - 0.025 * k, w: 0.18 * k, h: 0.05 * k, r: 0.01, fill: P.equip },
-          { t: 'rect', x: c[0] - 0.11 * k, y: c[1] - 0.055 * k, w: 0.05 * k, h: 0.11 * k, r: 0.015, fill: P.equip },
-          { t: 'rect', x: c[0] + 0.06 * k, y: c[1] - 0.055 * k, w: 0.05 * k, h: 0.11 * k, r: 0.015, fill: P.equip },
+          { t: 'rect', x: c[0] - 0.09 * k, y: c[1] - 0.02 * k, w: 0.18 * k, h: 0.04 * k, r: 0.01, fill: P.equip },
+          { t: 'rect', x: c[0] - 0.13 * k, y: c[1] - 0.065 * k, w: 0.06 * k, h: 0.13 * k, r: 0.02, fill: P.equip, stroke: P.ink ?? P.equip },
+          { t: 'rect', x: c[0] + 0.07 * k, y: c[1] - 0.065 * k, w: 0.06 * k, h: 0.13 * k, r: 0.02, fill: P.equip, stroke: P.ink ?? P.equip },
         ];
-      if (prop.kind === 'kettlebell') return [{ t: 'circle', c: [c[0], c[1] - 0.1 * k], r: 0.09 * k, fill: P.equip }, { t: 'circle', c, r: 0.04 * k, fill: 'none', stroke: P.equip, sw: 0.02 }];
+      if (prop.kind === 'kettlebell')
+        return [
+          { t: 'circle', c, r: 0.045 * k, fill: 'none', stroke: P.equip, sw: 0.025 },
+          { t: 'circle', c: [c[0], c[1] - 0.11 * k], r: 0.09 * k, fill: P.equip, stroke: P.ink ?? P.equip, sw: 0.012 },
+          { t: 'rect', x: c[0] - 0.06 * k, y: c[1] - 0.205 * k, w: 0.12 * k, h: 0.03 * k, r: 0.01, fill: P.equip },
+        ];
       if (prop.kind === 'plate') return [{ t: 'circle', c, r: 0.22 * k, fill: P.equipFill, stroke: P.equip, sw: 0.025 }, { t: 'circle', c, r: 0.03, fill: P.equip }];
       if (prop.kind === 'ball') return [{ t: 'circle', c, r: 0.12 * k, fill: P.ball, stroke: P.equip, sw: 0.015 }];
       return [{ t: 'rect', x: c[0] - 0.2 * k, y: c[1] - 0.07 * k, w: 0.4 * k, h: 0.14 * k, r: 0.05, fill: P.ball, stroke: P.equip }];
@@ -332,16 +358,138 @@ export function shapesAt(c: Compiled, tms: number, P: Palette): Shape[] {
     for (let x = -1.8 - off; x < 1.8; x += gap) out.push({ t: 'poly', pts: [[x, -0.02], [x + 0.16, -0.02]], w: 0.03, color: P.ground });
   }
   for (const pr of props) if (layerOf(pr) === 'back') out.push(...propShapes(pr, s, P));
+  if (c.anim.mat) {
+    const xs = Object.values(j).map((p) => p[0]);
+    const x0 = Math.min(...xs) - 0.12;
+    const x1 = Math.max(...xs) + 0.12;
+    out.push({ t: 'rect', x: x0, y: 0, w: x1 - x0, h: 0.025, r: 0.012, fill: P.mat ?? P.pad, stroke: P.equip });
+  }
+  if (P.ink && P.skin) out.push(...personShapes(c.anim.view, j, P));
+  else out.push(...stickShapes(c.anim.view, j, P));
+  for (const pr of props) if (layerOf(pr) === 'front') out.push(...propShapes(pr, s, P));
+  return out;
+}
+
+function stickShapes(view: 'side' | 'front', j: Record<Joint, Pt>, P: Palette): Shape[] {
+  const out: Shape[] = [];
   const limbW = 0.075;
   out.push({ t: 'poly', pts: [j.hipF, j.kneeF, j.ankleF, j.toeF], w: limbW, color: P.far });
   out.push({ t: 'poly', pts: [j.shF, j.elbowF, j.wristF], w: limbW * 0.85, color: P.far });
-  if (c.anim.view === 'front') out.push({ t: 'poly', pts: [j.hipN, j.hipF], w: 0.11, color: P.near }, { t: 'poly', pts: [j.shN, j.shF], w: 0.09, color: P.near });
+  if (view === 'front') out.push({ t: 'poly', pts: [j.hipN, j.hipF], w: 0.11, color: P.near }, { t: 'poly', pts: [j.shN, j.shF], w: 0.09, color: P.near });
   out.push({ t: 'spine', a: j.hip, b: j.mid, c: j.neck, w: 0.12, color: P.near });
   out.push({ t: 'poly', pts: [j.neck, add(j.neck, [j.head[0] - j.neck[0], j.head[1] - j.neck[1]], 0.45)], w: 0.06, color: P.near });
   out.push({ t: 'circle', c: j.head, r: HEAD_R, fill: P.near });
   out.push({ t: 'poly', pts: [j.hipN, j.kneeN, j.ankleN, j.toeN], w: limbW, color: P.near });
   out.push({ t: 'poly', pts: [j.shN, j.elbowN, j.wristN], w: limbW * 0.85, color: P.near });
-  for (const pr of props) if (layerOf(pr) === 'front') out.push(...propShapes(pr, s, P));
+  return out;
+}
+
+/** A tapered capsule from a (radius ra) to b (radius rb), as a closed outline. */
+export function capsule(a: Pt, b: Pt, ra: number, rb: number, n = 7): Pt[] {
+  const th = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const pts: Pt[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = th + Math.PI / 2 + (Math.PI * i) / n;
+    pts.push([a[0] + ra * Math.cos(t), a[1] + ra * Math.sin(t)]);
+  }
+  for (let i = 0; i <= n; i++) {
+    const t = th - Math.PI / 2 + (Math.PI * i) / n;
+    pts.push([b[0] + rb * Math.cos(t), b[1] + rb * Math.sin(t)]);
+  }
+  return pts;
+}
+
+const mix = (a: Pt, b: Pt, u: number): Pt => lerpPt(a, b, u);
+const unit = (a: Pt, b: Pt): Pt => {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const l = Math.hypot(dx, dy) || 1;
+  return [dx / l, dy / l];
+};
+
+/** Outlined person in line art style: each group gets one outline, so parts
+ * of a group join smoothly and groups in front show a line where they overlap. */
+function personShapes(view: 'side' | 'front', j: Record<Joint, Pt>, P: Palette): Shape[] {
+  const ink = P.ink!;
+  const O = 0.016; // outline width
+  type Part = { pts: Pt[]; fill: string };
+  const out: Shape[] = [];
+  const group = (parts: Part[]) => {
+    for (const p of parts) out.push({ t: 'blob', pts: p.pts, fill: ink, stroke: ink, sw: O * 2 });
+    for (const p of parts) out.push({ t: 'blob', pts: p.pts, fill: p.fill });
+  };
+  const skinF = P.skinFar ?? P.skin!;
+  const shoe = P.shoe ?? ink;
+  const top = P.top ?? P.near;
+  const topF = P.topFar ?? P.far;
+  const leg = (hip: Pt, knee: Pt, ankle: Pt, toe: Pt, sk: string, sh: string) => {
+    const heel = add(ankle, unit(toe, ankle), 0.035);
+    group([
+      { pts: capsule(hip, knee, 0.072, 0.048), fill: sk },
+      { pts: capsule(knee, mix(knee, ankle, 0.35), 0.05, 0.047), fill: sk },
+      { pts: capsule(mix(knee, ankle, 0.3), ankle, 0.046, 0.03), fill: sk },
+    ]);
+    group([{ pts: capsule(heel, toe, 0.043, 0.032), fill: shoe }]);
+    group([{ pts: capsule(hip, mix(hip, knee, 0.42), 0.08, 0.066), fill: sh }]);
+  };
+  const arm = (sh: Pt, el: Pt, wr: Pt, sk: string): Part[] => {
+    const hand = add(wr, unit(el, wr), 0.04);
+    return [
+      { pts: capsule(sh, el, 0.042, 0.032), fill: sk },
+      { pts: capsule(el, wr, 0.032, 0.026), fill: sk },
+      { pts: capsule(wr, hand, 0.03, 0.033), fill: sk },
+    ];
+  };
+  const up = unit(j.hip, j.neck);
+  const fwd: Pt = view === 'side' ? [up[1], -up[0]] : [0, 0];
+  const chest = mix(j.mid, j.neck, 0.55);
+  // Far side first, so the near side is drawn over it.
+  if (view === 'side') {
+    leg(j.hipF, j.kneeF, j.ankleF, j.toeF, skinF, topF);
+    group(arm(j.shF, j.elbowF, j.wristF, skinF));
+  } else {
+    leg(j.hipF, j.kneeF, j.ankleF, j.toeF, P.skin!, top);
+  }
+  // Ponytail, behind the head.
+  const headUp = unit(j.neck, j.head);
+  const headFwd: Pt = view === 'side' ? [headUp[1], -headUp[0]] : [0, 0];
+  const hair = P.hair ?? ink;
+  if (view === 'side') {
+    const tie = add(add(j.head, headFwd, -0.085), headUp, 0.03);
+    const tip = add(add(tie, headFwd, -0.1), headUp, -0.14);
+    group([{ pts: capsule(tie, tip, 0.038, 0.012), fill: hair }]);
+  } else {
+    group([{ pts: capsule(add(j.head, headUp, 0.08), add(j.head, headUp, 0.13), 0.045, 0.035), fill: hair }]);
+  }
+  // Torso, neck and head as one shape.
+  const neckTop = add(j.neck, unit(j.neck, j.head), 0.07);
+  const torso: Part[] =
+    view === 'side'
+      ? [
+          { pts: capsule(j.neck, neckTop, 0.04, 0.038), fill: P.skin! },
+          { pts: capsule(j.hip, j.mid, 0.1, 0.082), fill: top },
+          { pts: capsule(j.mid, chest, 0.082, 0.098), fill: top },
+          { pts: capsule(chest, add(j.neck, up, -0.02), 0.098, 0.075), fill: top },
+          { pts: capsule(add(chest, fwd, 0.04), add(add(chest, fwd, 0.05), up, -0.03), 0.055, 0.05), fill: top },
+          { pts: capsule(j.head, j.head, HEAD_R, HEAD_R), fill: P.skin! },
+          { pts: capsule(add(add(j.head, headFwd, 0.088), headUp, -0.005), add(add(j.head, headFwd, 0.103), headUp, -0.02), 0.014, 0.01), fill: P.skin! },
+        ]
+      : [
+          { pts: capsule(j.neck, neckTop, 0.04, 0.038), fill: P.skin! },
+          { pts: capsule(add(mix(j.hipF, j.hipN, 0.5), up, -0.04), j.mid, 0.13, 0.1), fill: top },
+          { pts: capsule(j.mid, mix(j.shF, j.shN, 0.5), 0.1, 0.13), fill: top },
+          { pts: capsule(j.shF, j.shN, 0.045, 0.045), fill: top },
+          { pts: capsule(j.head, j.head, HEAD_R, HEAD_R), fill: P.skin! },
+        ];
+  if (view === 'front') {
+    leg(j.hipN, j.kneeN, j.ankleN, j.toeN, P.skin!, top);
+    group(arm(j.shF, j.elbowF, j.wristF, P.skin!));
+    group(torso);
+  } else {
+    group(torso);
+    leg(j.hipN, j.kneeN, j.ankleN, j.toeN, P.skin!, top);
+  }
+  group(arm(j.shN, j.elbowN, j.wristN, P.skin!));
   return out;
 }
 

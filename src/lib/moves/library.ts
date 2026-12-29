@@ -526,7 +526,11 @@ export const MOVES: Move[] = [
     avoid: ['Letting your arms drift toward the machine.', 'Twisting your shoulders.'],
     anim: {
       view: 'side',
-      props: [{ kind: 'text', at: [-0.65, 1.95], text: 'Cable at your side, chest high' }],
+      props: [
+        { kind: 'rect', x: -0.85, y: 0, w: 0.16, h: 2.0, tone: 'equip' },
+        { kind: 'rect', x: -0.72, y: 1.18, w: 0.06, h: 0.06, tone: 'dark' },
+        { kind: 'line', from: [-0.66, 1.21], to: 'wristN', style: 'cable', layer: 'back' },
+      ],
       keys: [
         { pose: { hip: [0, 0.9], a: { torso: 90, footN: 335, footF: 335 }, ik: { legN: [0.12, 0.08], legF: [-0.12, 0.08], ...chest([0.14, -0.16]) } }, ms: 700, hold: 400 },
         { pose: { ik: chest([0.55, -0.16]) }, ms: 900, hold: 1500 },
@@ -1661,6 +1665,10 @@ export const MOVES: Move[] = [
 ];
 
 /** The demo for an exercise name, if there is one. Moves are listed most specific first. */
+// Floor exercises get a mat under them.
+const ON_MAT = ['single-leg-glute-bridge', 'glute-bridge', 'side-lying-leg-raise', 'superman', 'push-up', 'hollow-hold', 'dead-bug', 'side-plank', 'bird-dog', 'cat-cow', 'worlds-greatest-stretch', 'couch-stretch', 'split-squat-hold', 'reverse-lunge', 'burpee-broad-jump'];
+for (const m of MOVES) if (ON_MAT.includes(m.id)) m.anim.mat = true;
+
 export function findMove(name: string | null | undefined): Move | undefined {
   const n = (name ?? '').trim();
   if (!n) return undefined;

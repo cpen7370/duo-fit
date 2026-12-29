@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { bounds, compile, shapesAt, Shape } from '../src/lib/moves/figure';
 import { MOVES } from '../src/lib/moves/library';
 
-const P = { near: '#6C3BD1', far: '#B9A6EE', equip: '#4A4453', equipFill: '#E8E3EE', pad: '#CFC6DC', ground: '#BDB6C6', ball: '#F26B3A', text: '#4A4453' };
+const P = { near: '#6C3BD1', far: '#B9A6EE', equip: '#4A4453', equipFill: '#E8E3EE', pad: '#CFC6DC', ground: '#BDB6C6', ball: '#F26B3A', text: '#4A4453', ink: '#241F2B', skin: '#FFFFFF', skinFar: '#E9E6EE', top: '#B79DF0', topFar: '#8E78C9', shoe: '#3B3446', hair: '#3B3446', mat: '#9FD8CB' };
 
 function svg(shapes: Shape[], b: { x: number; y: number; w: number; h: number }, size = 220) {
   const tf = (p: [number, number]) => `${p[0].toFixed(3)},${(-p[1]).toFixed(3)}`;
@@ -18,6 +18,8 @@ function svg(shapes: Shape[], b: { x: number; y: number; w: number; h: number },
         return `<circle cx="${s.c[0]}" cy="${-s.c[1]}" r="${s.r}" fill="${s.fill}" stroke="${s.stroke ?? 'none'}" stroke-width="${s.sw ?? 0}"/>`;
       case 'rect':
         return `<rect x="${s.x}" y="${-(s.y + s.h)}" width="${s.w}" height="${s.h}" rx="${s.r}" fill="${s.fill}" stroke="${s.stroke ?? 'none'}" stroke-width="0.012" ${s.angle ? `transform="rotate(${-s.angle} ${s.x} ${-s.y})"` : ''}/>`;
+      case 'blob':
+        return `<polygon points="${s.pts.map(tf).join(' ')}" fill="${s.fill}" stroke="${s.stroke ?? 'none'}" stroke-width="${s.sw ?? 0}" stroke-linejoin="round"/>`;
       case 'text':
         return `<text x="${s.at[0]}" y="${-s.at[1]}" font-size="${s.size}" fill="${s.color}">${s.text}</text>`;
     }

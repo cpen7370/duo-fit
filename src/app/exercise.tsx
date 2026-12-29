@@ -24,7 +24,7 @@ export default function ExerciseScreen() {
       <Card>
         <MoveAnimation key={move.id} anim={move.anim} />
         {move.note ? <Sub style={{ marginTop: 8 }}>{move.note}</Sub> : null}
-        <Sub style={{ marginTop: 6 }}>Dark purple is the side of the body closest to you. Light purple is the far side.</Sub>
+        <Sub style={{ marginTop: 6 }}>The white arm and leg are closest to you. The gray ones are on the far side.</Sub>
       </Card>
       <Card>
         <H2>What it works</H2>

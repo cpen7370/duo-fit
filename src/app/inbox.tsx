@@ -3,6 +3,7 @@ import { Text, TextInput, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { errorText } from '../lib/supabase';
 import { Inbox, loadInbox, sendToCoach } from '../lib/inbox';
+import { setSeen } from '../lib/seen';
 import { Button, C, Card, ErrorText, Loading, Screen, Sub, s as ui } from '../components/ui';
 
 function when(iso: string) {
@@ -19,7 +20,11 @@ export default function InboxScreen() {
 
   const refresh = () =>
     loadInbox(userId!)
-      .then(setInbox)
+      .then((x) => {
+        setInbox(x);
+        const last = [...(x?.messages ?? [])].reverse().find((m) => m.from === 'coach');
+        if (last) setSeen(userId!, 'msg', last.id);
+      })
       .catch((e) => setError(errorText(e)));
   useEffect(() => {
     refresh();

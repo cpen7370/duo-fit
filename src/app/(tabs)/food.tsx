@@ -7,6 +7,7 @@ import { addDays, today } from '../../lib/dates';
 import { sum } from '../../lib/stats';
 import type { Food, PlanRow } from '../../lib/types';
 import { MEALS } from '../../lib/types';
+import { errorText, supabase } from '../../lib/supabase';
 import { Bar, Button, C, Card, DateField, Empty, ErrorText, H1, H2, ListItem, Row, Screen, Sub } from '../../components/ui';
 
 export default function FoodTab() {
@@ -21,6 +22,18 @@ export default function FoodTab() {
     { food: [], plan: null, week: [] },
   );
   const targets = dailyTargets(profile, data.plan, date);
+  const yesterday = data.week.filter((f) => f.date === addDays(date, -1));
+  const [copying, setCopying] = useState(false);
+  const [copyError, setCopyError] = useState('');
+  async function copyYesterday() {
+    setCopying(true);
+    setCopyError('');
+    const rows = yesterday.map((f) => ({ user_id: userId!, date, meal: f.meal, name: f.name, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat }));
+    const { error: e } = await supabase.from('food_logs').insert(rows);
+    setCopying(false);
+    if (e) return setCopyError(errorText(e));
+    reload();
+  }
   const days = new Set(data.week.map((f) => f.date)).size || 1;
   const knownMeals = MEALS as readonly string[];
   const meals = [...MEALS, ...new Set(data.food.map((f) => f.meal).filter((m) => !knownMeals.includes(m)))];
@@ -36,7 +49,7 @@ export default function FoodTab() {
         <Bar label="Carbs" value={sum(data.food, 'carbs')} target={targets.carbs} unit="g" color={C.partner} />
         <Bar label="Fat" value={sum(data.food, 'fat')} target={targets.fat} unit="g" color={C.warn} />
         <Sub>
-          {data.plan ? 'Targets come from your imported plan.' : targets.calories ? 'Targets come from your settings.' : 'Set daily targets in Me, then Settings.'}
+          {targets.calories ? 'Daily targets set by your coach.' : 'No targets yet. Your coach sets them, or add them in Settings.'}
         </Sub>
       </Card>
       <Button title="Add food" onPress={() => router.push({ pathname: '/food-entry', params: { date } })} style={{ marginBottom: 12 }} />
@@ -59,7 +72,18 @@ export default function FoodTab() {
           </Card>
         );
       })}
-      {!loading && !data.food.length ? <Card><Empty>Nothing logged for this day yet.</Empty></Card> : null}
+      {!loading && !data.food.length ? (
+        <Card>
+          <Empty>Nothing logged for this day yet.</Empty>
+          {yesterday.length ? (
+            <>
+              <Button kind="secondary" title={`Copy yesterday's food (${yesterday.length} items)`} onPress={copyYesterday} loading={copying} style={{ marginTop: 10 }} />
+              <Sub style={{ marginTop: 6 }}>Adds the same foods to this day. You can change or delete any of them after.</Sub>
+            </>
+          ) : null}
+          <ErrorText>{copyError}</ErrorText>
+        </Card>
+      ) : null}
       <Card>
         <H2>Last 7 days, daily average</H2>
         <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>

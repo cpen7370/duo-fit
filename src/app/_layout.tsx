@@ -48,6 +48,7 @@ function Gate() {
       <Stack.Screen name="exercise" options={{ title: 'How to do it' }} />
       <Stack.Screen name="exercises" options={{ title: 'Exercise guide' }} />
       <Stack.Screen name="inbox" options={{ title: 'Message your coach' }} />
+      <Stack.Screen name="feedback" options={{ title: 'App feedback' }} />
     </Stack>
   );
 }

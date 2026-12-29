@@ -20,11 +20,12 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: C.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('sunny') }} />
+      <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('home') }} />
       <Tabs.Screen name="train" options={{ title: 'Train', tabBarIcon: icon('barbell') }} />
       <Tabs.Screen name="food" options={{ title: 'Food', tabBarIcon: icon('nutrition') }} />
       <Tabs.Screen name="team" options={{ title: 'Team', tabBarIcon: icon('people') }} />
-      <Tabs.Screen name="me" options={{ title: 'Me', tabBarIcon: icon('person-circle') }} />
+      <Tabs.Screen name="coaching" options={{ title: 'Coach', tabBarIcon: icon('chatbubbles') }} />
+      <Tabs.Screen name="me" options={{ title: 'Me', href: null }} />
     </Tabs>
   );
 }

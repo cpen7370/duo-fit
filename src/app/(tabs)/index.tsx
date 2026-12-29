@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '../../lib/auth';
 import { useData } from '../../lib/useData';
@@ -7,12 +8,12 @@ import { addDays, dayName, nice, today, weekStart, weekSunday } from '../../lib/
 import { sum } from '../../lib/stats';
 import { errorText } from '../../lib/supabase';
 import type { CalSession, Checkin, Food, PlanRow, WeighIn, Workout } from '../../lib/types';
-import { Bar, Button, C, Card, ErrorText, H1, H2, ListItem, NumField, Row, Screen, Sub } from '../../components/ui';
-import { Countdowns } from '../../components/Countdowns';
+import { Button, C, Card, ErrorText, H2, ListItem, NumField, Row, Screen, Sub } from '../../components/ui';
+import { CountdownStrip } from '../../components/Countdowns';
 import { UpdateCard } from '../../components/UpdateCard';
-import { CoachInboxCard } from '../../components/CoachInboxCard';
+import { CoachNewCard } from '../../components/CoachInboxCard';
 import { PlanDayCard } from '../../components/PlanDayCard';
-import { CoachNotesCard } from '../../components/CoachNotes';
+import { Rings } from '../../components/Rings';
 import { listDrafts, DraftInfo } from '../../lib/draft';
 import type { CoachNote } from '../../lib/types';
 
@@ -24,7 +25,7 @@ type HomeData = {
   weighIns: WeighIn[];
   checkin: Checkin | null;
   drafts: DraftInfo[];
-  coach: CoachNote[];
+  newestNote?: CoachNote;
 };
 
 export default function Home() {
@@ -33,6 +34,7 @@ export default function Home() {
   const [weight, setWeight] = useState('');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
+  const [showPlan, setShowPlan] = useState(false);
 
   const { data, loading, error, reload } = useData<HomeData>(
     async () => {
@@ -41,25 +43,30 @@ export default function Home() {
         getPlanFor(userId!, t),
         getFood(userId!, t, t),
         getWorkouts(userId!, ws, addDays(ws, 6)),
-        getSessions(team!.id, t, addDays(t, 14)),
+        team ? getSessions(team.id, t, addDays(t, 14)) : Promise.resolve([] as CalSession[]),
         getWeighIns(userId!, 7),
         getCheckins(userId!, 1),
         listDrafts(userId!),
         getCoachNotes(userId!).catch(() => [] as CoachNote[]),
       ]);
       const checkin = checkins[0]?.date === weekSunday(t) ? checkins[0] : null;
-      // feedback from the last 8 days
-      const recent = coach.filter((n) => n.date >= addDays(t, -7)).slice(0, 3);
-      return { plan, food, weekWorkouts, sessions, weighIns, checkin, drafts, coach: recent };
+      return { plan, food, weekWorkouts, sessions, weighIns, checkin, drafts, newestNote: coach[0] };
     },
     [userId, team?.id],
-    { plan: null, food: [], weekWorkouts: [], sessions: [], weighIns: [], checkin: null, drafts: [], coach: [] },
+    { plan: null, food: [], weekWorkouts: [], sessions: [], weighIns: [], checkin: null, drafts: [] },
   );
 
   const targets = dailyTargets(profile, data.plan, t);
-  const todayPlan = data.plan?.data.days.find((d) => d.date === t);
+  const days = data.plan?.data.days ?? [];
+  const todayPlan = days.find((d) => d.date === t);
+  const plannedWeek = days.reduce((n, d) => n + (d.rest ? 0 : d.sessions.length), 0);
+  const doneToday = data.weekWorkouts.filter((w) => w.date === t).length;
+  const nextIdx = todayPlan && !todayPlan.rest && doneToday < todayPlan.sessions.length ? doneToday : -1;
+  const next = nextIdx >= 0 ? todayPlan!.sessions[nextIdx] : null;
   const todayWeight = data.weighIns.find((w) => w.date === t);
-  const isSunday = dayName(t) === 'Sun';
+  const dow = dayName(t);
+  const checkinDue = !data.checkin && (dow === 'Sun' || dow === 'Sat');
+  const name = profile?.display_name || 'there';
 
   async function logWeight() {
     const v = Number(weight);
@@ -80,13 +87,37 @@ export default function Home() {
 
   return (
     <Screen onRefresh={reload} refreshing={loading && !!data.food.length}>
-      <H1>Hi {profile?.display_name || 'there'}</H1>
-      <Sub style={{ marginBottom: 12 }}>{nice(t)}</Sub>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 30, fontWeight: '800', color: C.text }}>Hi {name}</Text>
+          <Sub>{nice(t)}</Sub>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Your profile and settings"
+          onPress={() => router.push('/me')}
+          style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={{ color: C.primary, fontWeight: '800', fontSize: 18 }}>{name[0]?.toUpperCase()}</Text>
+        </Pressable>
+      </View>
+      <CountdownStrip team={team} people={[profile, partner]} />
       <ErrorText>{error}</ErrorText>
       <UpdateCard />
-      <CoachInboxCard userId={userId} />
 
-      <Countdowns team={team} people={[profile, partner]} />
+      <Card>
+        <Rings
+          items={[
+            { label: 'Calories', value: sum(data.food, 'calories'), target: targets.calories, color: C.accent, text: `${Math.round(sum(data.food, 'calories'))} / ${targets.calories}` },
+            { label: 'Protein', value: sum(data.food, 'protein'), target: targets.protein, unit: ' g', color: C.primary },
+            { label: 'Workouts this week', value: data.weekWorkouts.length, target: plannedWeek, color: C.good, text: plannedWeek ? `${data.weekWorkouts.length} of ${plannedWeek}` : `${data.weekWorkouts.length} done` },
+          ]}
+        />
+        <Row style={{ marginTop: 12 }}>
+          <Button small kind="secondary" title="Add food" onPress={() => router.push({ pathname: '/food-entry', params: { date: t } })} style={{ flex: 1 }} />
+          <Button small kind="secondary" title="Message coach" onPress={() => router.push('/inbox')} style={{ flex: 1 }} />
+        </Row>
+      </Card>
 
       {data.drafts.map((d) => (
         <Card key={d.key} tint={C.accentSoft}>
@@ -98,49 +129,57 @@ export default function Home() {
         </Card>
       ))}
 
-      {data.coach.length ? (
-        <>
-          <CoachNotesCard notes={data.coach} />
-          <Button small kind="ghost" title="All coach feedback" onPress={() => router.push('/coach')} style={{ alignSelf: 'flex-start', marginTop: -6, marginBottom: 8 }} />
-        </>
-      ) : null}
-
-      {isSunday && !data.checkin ? (
-        <Card tint={C.accentSoft}>
-          <H2>It is Sunday check-in day</H2>
-          <Sub style={{ marginBottom: 10 }}>Takes about five minutes.</Sub>
-          <Button title="Do my check-in" onPress={() => router.push('/checkin')} />
+      {next ? (
+        <Card tint={C.primary}>
+          <Text style={{ color: '#E4D9FA', fontWeight: '600' }}>
+            Next up{next.duration_min ? ` · ${next.duration_min} min` : ''}
+            {todayPlan!.sessions.length > 1 ? ` · ${nextIdx + 1} of ${todayPlan!.sessions.length}` : ''}
+          </Text>
+          <Text style={{ color: '#fff', fontSize: 21, fontWeight: '800', marginTop: 2 }}>{next.title}</Text>
+          <Text style={{ color: '#E4D9FA', marginTop: 4 }}>{next.exercises.length} exercises</Text>
+          <Button
+            title="Start workout"
+            kind="secondary"
+            onPress={() => router.push({ pathname: '/workout', params: { date: t, planDate: t, planIdx: String(nextIdx) } })}
+            style={{ marginTop: 12 }}
+          />
+          <Pressable accessibilityRole="button" onPress={() => setShowPlan(!showPlan)} style={{ paddingVertical: 10, alignItems: 'center' }}>
+            <Text style={{ color: '#fff', fontWeight: '700' }}>{showPlan ? 'Hide exercises' : 'See exercises'}</Text>
+          </Pressable>
         </Card>
-      ) : null}
-
-      {todayPlan ? (
-        <PlanDayCard day={todayPlan} canLog title="Today's plan" />
       ) : (
         <Card>
-          <H2>Today's plan</H2>
-          <Sub style={{ marginBottom: 10 }}>No plan for today. Import a week or log a workout.</Sub>
+          <H2>{todayPlan?.rest ? 'Rest day' : todayPlan ? 'Done for today' : "Today's plan"}</H2>
+          <Sub style={{ marginBottom: 10 }}>
+            {todayPlan?.rest
+              ? todayPlan.notes || 'Recover today. Easy walking and stretching are fine.'
+              : todayPlan
+                ? 'Every session for today is logged. Great work.'
+                : 'No plan for today. Log anything you do and your coach will see it.'}
+          </Sub>
           <Row>
-            <Button small kind="secondary" title="Import a week" onPress={() => router.push('/plan')} />
-            <Button small title="Log a workout" onPress={() => router.push('/workout')} />
+            <Button small kind="secondary" title="Log a workout" onPress={() => router.push('/workout')} />
+            {todayPlan && !todayPlan.rest ? <Button small kind="ghost" title={showPlan ? 'Hide plan' : 'See plan'} onPress={() => setShowPlan(!showPlan)} /> : null}
           </Row>
         </Card>
       )}
+      {showPlan && todayPlan ? <PlanDayCard day={todayPlan} canLog title="Today's plan" /> : null}
 
-      <Card>
-        <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-          <H2 style={{ marginBottom: 0 }}>Food today</H2>
-          <Button small kind="secondary" title="Add food" onPress={() => router.push({ pathname: '/food-entry', params: { date: t } })} />
-        </Row>
-        <Bar label="Calories" value={sum(data.food, 'calories')} target={targets.calories} unit="kcal" color={C.accent} />
-        <Bar label="Protein" value={sum(data.food, 'protein')} target={targets.protein} unit="g" />
-        <Bar label="Carbs" value={sum(data.food, 'carbs')} target={targets.carbs} unit="g" color={C.partner} />
-        <Bar label="Fat" value={sum(data.food, 'fat')} target={targets.fat} unit="g" color={C.warn} />
-        {!targets.calories ? <Sub>Set your daily targets in Me, then Settings.</Sub> : null}
-      </Card>
+      <CoachNewCard userId={userId} newestNote={data.newestNote} />
+
+      {checkinDue ? (
+        <Card tint={C.accentSoft}>
+          <H2>{dow === 'Sun' ? 'Sunday check-in day' : 'Check-in is tomorrow'}</H2>
+          <Sub style={{ marginBottom: 10 }}>About five minutes. Your coach uses it to set next week.</Sub>
+          <Button title="Do my check-in" onPress={() => router.push({ pathname: '/checkin', params: { date: weekSunday(t) } })} />
+        </Card>
+      ) : null}
 
       <Card>
         <H2>Morning weigh-in</H2>
-        {todayWeight ? <Sub style={{ marginBottom: 8 }}>Today: {todayWeight.weight} lb. Enter a new number to update it.</Sub> : null}
+        <Sub style={{ marginBottom: 8 }}>
+          {todayWeight ? `Today: ${todayWeight.weight} lb. Enter a new number to update it.` : 'Weigh in after waking up, before food. Your coach uses the 7 day average.'}
+        </Sub>
         <Row style={{ alignItems: 'flex-start' }}>
           <NumField label="" value={weight} onChange={setWeight} placeholder="Weight in lb" style={{ flex: 1, marginBottom: 0 }} />
           <Button title="Save" onPress={logWeight} loading={saving} style={{ marginTop: 0 }} />
@@ -148,33 +187,25 @@ export default function Home() {
         {msg ? <Sub style={{ marginTop: 6 }}>{msg}</Sub> : null}
       </Card>
 
-      <Card>
-        <H2>This week</H2>
-        <Sub>
-          {data.weekWorkouts.length} workout{data.weekWorkouts.length === 1 ? '' : 's'} logged
-          {data.plan ? ` · plan: ${data.plan.title ?? 'imported'}` : ''}
-        </Sub>
-        {data.weekWorkouts.slice(0, 4).map((w) => (
-          <ListItem key={w.id} title={w.title} subtitle={nice(w.date)} onPress={() => router.push({ pathname: '/workout', params: { id: w.id } })} />
-        ))}
-      </Card>
+      {data.sessions.length ? (
+        <Card>
+          <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+            <H2 style={{ marginBottom: 0 }}>Coming up together</H2>
+            <Button small kind="ghost" title="Calendar" onPress={() => router.push('/calendar')} />
+          </Row>
+          {data.sessions.slice(0, 3).map((s) => (
+            <ListItem
+              key={s.id}
+              color={C.partner}
+              title={s.title}
+              subtitle={`${nice(s.date)}${s.start_time ? ` at ${s.start_time}` : ''}${s.location ? ` · ${s.location}` : ''}`}
+              onPress={() => router.push({ pathname: '/session', params: { id: s.id } })}
+            />
+          ))}
+        </Card>
+      ) : null}
 
-      <Card>
-        <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>
-          <H2 style={{ marginBottom: 0 }}>Coming up together</H2>
-          <Button small kind="ghost" title="Calendar" onPress={() => router.push('/calendar')} />
-        </Row>
-        {data.sessions.length === 0 ? <Sub>No partner sessions in the next two weeks.</Sub> : null}
-        {data.sessions.slice(0, 4).map((s) => (
-          <ListItem
-            key={s.id}
-            color={C.partner}
-            title={s.title}
-            subtitle={`${nice(s.date)}${s.start_time ? ` at ${s.start_time}` : ''}${s.location ? ` · ${s.location}` : ''}`}
-            onPress={() => router.push({ pathname: '/session', params: { id: s.id } })}
-          />
-        ))}
-      </Card>
+      <Button small kind="ghost" title="Something not right? Send app feedback" onPress={() => router.push({ pathname: '/feedback', params: { screen: 'Today' } })} style={{ alignSelf: 'center' }} />
     </Screen>
   );
 }

@@ -15,8 +15,9 @@ export type InboxMsg = {
 
 export type Inbox = { messages: InboxMsg[]; checks?: string };
 
+/** Special rows (coach inbox, app feedback) that are not weekly plans. */
 export function isInboxRow(r: { start_date: string }) {
-  return r.start_date === INBOX_DATE;
+  return r.start_date < '2001-01-01';
 }
 
 /** null when this person has no coach inbox. */

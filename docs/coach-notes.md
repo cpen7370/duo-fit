@@ -49,3 +49,13 @@ The coach reads new `me` messages, makes the change they ask for (food log,
 workout, check-in, plan), sets `done: true` on each, and appends one `coach`
 reply. Read the row fresh right before writing so a message sent a moment ago
 is not lost.
+
+## App feedback
+
+Each person's feedback about the app itself lives in a special `plans` row
+with `start_date` and `end_date` `2000-01-02` (title "App feedback"). `data`
+is `{ kind: "feedback", items: [{ id, at, kind: "problem" | "idea" |
+"confusing" | "like", screen, text, status?: "seen" | "planned" | "done" |
+"not now", reply? }] }`. The app creates the row on the first send. The coach
+sets `status` and `reply` on each item; the person sees them on the App
+feedback screen. Rows before 2001 are never shown as weekly plans.

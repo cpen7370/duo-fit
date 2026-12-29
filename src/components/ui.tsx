@@ -14,7 +14,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { addDays, isValidISO, nice } from '../lib/dates';
+import { addDays, isValidISO, nice, today } from '../lib/dates';
 
 export const C = {
   bg: '#F6F4F1',
@@ -170,6 +170,9 @@ export function NumField({
 
 export function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const valid = isValidISO(value);
+  const [typing, setTyping] = React.useState(!valid);
+  const t = today();
+  const word = value === t ? 'Today' : value === addDays(t, -1) ? 'Yesterday' : value === addDays(t, 1) ? 'Tomorrow' : '';
   return (
     <View style={{ marginBottom: 12 }}>
       <Text style={s.label}>{label}</Text>
@@ -177,18 +180,36 @@ export function DateField({ label, value, onChange }: { label: string; value: st
         <Pressable accessibilityRole="button" accessibilityLabel="Previous day" style={s.arrow} onPress={() => valid && onChange(addDays(value, -1))}>
           <Text style={s.arrowText}>{'<'}</Text>
         </Pressable>
-        <TextInput
-          value={value}
-          onChangeText={onChange}
-          placeholder="YYYY-MM-DD"
-          style={[s.input, { flex: 1, minWidth: 0, width: 0, textAlign: 'center' }]}
-          autoCapitalize="none"
-        />
+        {typing || !valid ? (
+          <TextInput
+            value={value}
+            onChangeText={onChange}
+            onBlur={() => isValidISO(value) && setTyping(false)}
+            placeholder="YYYY-MM-DD"
+            style={[s.input, { flex: 1, minWidth: 0, width: 0, textAlign: 'center' }]}
+            autoCapitalize="none"
+            autoFocus={typing && valid}
+          />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${word || nice(value)}. Tap to type a date`}
+            onPress={() => setTyping(true)}
+            style={[s.input, { flex: 1, minWidth: 0, width: 0, alignItems: 'center', justifyContent: 'center', paddingVertical: 6 }]}
+          >
+            <Text style={{ fontSize: 17, fontWeight: '700', color: C.text }}>{word || nice(value)}</Text>
+            {word ? <Text style={{ fontSize: 12, color: C.sub }}>{nice(value)}</Text> : null}
+          </Pressable>
+        )}
         <Pressable accessibilityRole="button" accessibilityLabel="Next day" style={s.arrow} onPress={() => valid && onChange(addDays(value, 1))}>
           <Text style={s.arrowText}>{'>'}</Text>
         </Pressable>
       </Row>
-      <Text style={[s.hint, !valid && { color: C.bad }]}>{valid ? nice(value) : 'Use the format YYYY-MM-DD'}</Text>
+      {!valid ? <Text style={[s.hint, { color: C.bad }]}>Use the format YYYY-MM-DD</Text> : value !== t ? (
+        <Pressable onPress={() => onChange(t)} accessibilityRole="button">
+          <Text style={[s.hint, { color: C.primary, fontWeight: '600' }]}>Back to today</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

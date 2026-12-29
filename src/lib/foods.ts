@@ -37,6 +37,35 @@ export const FOODS: FoodItem[] = [
   { id: 'broccoli', name: 'Broccoli, cooked', serving: '1 cup', grams: 156, kcal: 55, protein: 3.7, carbs: 11, fat: 0.6, tags: 'veggies' },
   { id: 'greens', name: 'Mixed greens and veggies', serving: '2 cups', grams: 85, kcal: 20, protein: 1.5, carbs: 4, fat: 0.2, tags: 'salad' },
   { id: 'low-carb-toast', name: 'Low-carb bread', serving: '1 slice', kcal: 45, protein: 5, carbs: 9, fat: 1, check: true, tags: 'toast fiber' },
+  { id: 'chicken-cooked', name: 'Chicken breast (cooked weight)', serving: '3 oz', grams: 85, kcal: 140, protein: 26.4, carbs: 0, fat: 3.1, tags: 'meat meal plan' },
+  { id: 'mozzarella', name: 'Mozzarella, part skim', serving: '28 g (1 oz)', grams: 28, kcal: 72, protein: 6.9, carbs: 0.8, fat: 4.5, tags: 'cheese dairy' },
+  { id: 'mixed-berries', name: 'Mixed berries', serving: '1 cup', grams: 140, kcal: 70, protein: 1, carbs: 17, fat: 0.5, check: true, tags: 'fruit berry' },
+  { id: 'blueberries', name: 'Blueberries', serving: '1 cup', grams: 148, kcal: 84, protein: 1.1, carbs: 21.4, fat: 0.5, tags: 'fruit berry' },
+  { id: 'raspberries', name: 'Raspberries', serving: '1 cup', grams: 123, kcal: 64, protein: 1.5, carbs: 14.7, fat: 0.8, tags: 'fruit berry fiber' },
+  { id: 'blackberries', name: 'Blackberries', serving: '1 cup', grams: 144, kcal: 62, protein: 2, carbs: 13.8, fat: 0.7, tags: 'fruit berry fiber' },
+  { id: 'oats-dry', name: 'Oats (dry weight)', serving: '40 g (1/2 cup)', grams: 40, kcal: 152, protein: 5.3, carbs: 27.1, fat: 2.6, tags: 'oatmeal carbs' },
+  { id: 'protein-powder', name: 'Whey protein powder', serving: '1 scoop (30 g)', grams: 30, kcal: 120, protein: 24, carbs: 3, fat: 1.5, check: true, tags: 'shake' },
+  { id: 'brown-rice', name: 'Brown rice, cooked', serving: '1 cup', grams: 195, kcal: 248, protein: 5.5, carbs: 51.7, fat: 2, tags: 'carbs' },
+  { id: 'sweet-potato', name: 'Sweet potato, baked', serving: '100 g', grams: 100, kcal: 90, protein: 2, carbs: 20.7, fat: 0.2, tags: 'carbs potatoes' },
+  { id: 'cream-of-rice', name: 'Cream of rice (dry)', serving: '1/4 cup (45 g)', grams: 45, kcal: 170, protein: 3, carbs: 38, fat: 0, check: true, tags: 'carbs cereal' },
+  { id: 'rice-cake', name: 'Rice cake, plain', serving: '1 cake', grams: 9, kcal: 35, protein: 0.7, carbs: 7.3, fat: 0.3, tags: 'carbs snack' },
+  { id: 'apple', name: 'Apple, medium', serving: '1 apple', grams: 182, kcal: 95, protein: 0.5, carbs: 25, fat: 0.3, tags: 'fruit' },
+  { id: 'whole-grain-bread', name: 'Whole grain bread', serving: '1 slice', grams: 32, kcal: 81, protein: 4, carbs: 13.8, fat: 1.1, check: true, tags: 'toast carbs' },
+  { id: 'bagel', name: 'Bagel, plain', serving: '1 medium', grams: 105, kcal: 270, protein: 10.5, carbs: 53, fat: 1.7, check: true, tags: 'carbs bread' },
+  { id: 'cereal', name: 'Cereal (like Cheerios)', serving: '1 1/2 cups (39 g)', grams: 39, kcal: 140, protein: 5, carbs: 29, fat: 2.5, check: true, tags: 'carbs breakfast fiber' },
+  { id: 'quinoa', name: 'Quinoa, cooked', serving: '1 cup', grams: 185, kcal: 222, protein: 8.1, carbs: 39.4, fat: 3.6, tags: 'carbs' },
+  { id: 'black-beans', name: 'Black beans, cooked', serving: '1/2 cup', grams: 86, kcal: 114, protein: 7.6, carbs: 20.4, fat: 0.5, tags: 'carbs beans fiber' },
+  { id: 'turkey-97', name: 'Ground turkey 97/3 (raw weight)', serving: '4 oz', grams: 112, kcal: 130, protein: 25, carbs: 0, fat: 3.5, check: true, tags: 'meat lean' },
+  { id: 'sirloin', name: 'Lean sirloin steak (raw weight)', serving: '4 oz', grams: 112, kcal: 160, protein: 25.5, carbs: 0, fat: 5.8, tags: 'beef meat steak' },
+  { id: 'salmon-sockeye', name: 'Sockeye salmon (raw weight)', serving: '4 oz', grams: 112, kcal: 147, protein: 24.9, carbs: 0, fat: 5.3, tags: 'fish' },
+  { id: 'mahi', name: 'Mahi mahi (raw weight)', serving: '4 oz', grams: 112, kcal: 95, protein: 20.7, carbs: 0, fat: 0.8, tags: 'fish' },
+  { id: 'asparagus', name: 'Asparagus, cooked', serving: '100 g', grams: 100, kcal: 22, protein: 2.4, carbs: 4.1, fat: 0.2, tags: 'veggies greens' },
+  { id: 'brussels', name: 'Brussels sprouts, cooked', serving: '1 cup', grams: 156, kcal: 56, protein: 4, carbs: 11, fat: 0.8, tags: 'veggies greens fiber' },
+  { id: 'green-beans', name: 'Green beans, cooked', serving: '1 cup', grams: 125, kcal: 44, protein: 2.4, carbs: 9.9, fat: 0.4, tags: 'veggies greens fiber' },
+  { id: 'zucchini', name: 'Zucchini, cooked', serving: '1 cup', grams: 180, kcal: 27, protein: 2, carbs: 4.9, fat: 0.7, tags: 'veggies' },
+  { id: 'avocado-oil', name: 'Avocado oil', serving: '1 tsp', grams: 4.5, kcal: 40, protein: 0, carbs: 0, fat: 4.5, tags: 'fat' },
+  { id: 'almond-butter', name: 'Almond butter (no peanuts)', serving: '1 tbsp', grams: 16, kcal: 98, protein: 3.4, carbs: 3, fat: 8.9, tags: 'nut butter fat' },
+  { id: 'yogurt-lowfat', name: 'Yogurt, low fat plain', serving: '1 cup', grams: 245, kcal: 154, protein: 12.9, carbs: 17.2, fat: 3.8, tags: 'dairy' },
   { id: 'protein-bar', name: 'Protein bar (no peanuts)', serving: '1 bar', kcal: 200, protein: 20, carbs: 22, fat: 7, check: true, tags: 'snack fiber' },
 ];
 
@@ -53,8 +82,14 @@ export function servingsLabel(f: FoodItem, mult: number): string {
   return mult === 1 ? f.serving : `${mult} x ${f.serving}`;
 }
 
-export function searchFoods(q: string): FoodItem[] {
+/** Shown first, before "Show all": the everyday meal plan foods. */
+export const STAPLES = ['egg-whites', 'whole-egg', 'mozzarella', 'mixed-berries', 'oats-dry', 'protein-powder', 'chicken-cooked', 'white-rice', 'minute-rice', 'greens', 'spinach', 'olive-oil', 'beef-96', 'greek-yogurt-0'];
+
+export function searchFoods(q: string, all = true): FoodItem[] {
   const t = q.trim().toLowerCase();
-  if (!t) return FOODS;
+  if (!t) {
+    const first = STAPLES.map((id) => FOODS.find((f) => f.id === id)!).filter(Boolean);
+    return all ? [...first, ...FOODS.filter((f) => !STAPLES.includes(f.id))] : first;
+  }
   return FOODS.filter((f) => `${f.name} ${f.tags ?? ''}`.toLowerCase().includes(t));
 }

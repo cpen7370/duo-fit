@@ -7,7 +7,7 @@ import { confirm } from '../lib/confirm';
 import { isValidISO, today } from '../lib/dates';
 import type { Food } from '../lib/types';
 import { MEALS } from '../lib/types';
-import { FoodItem, scaleFood, searchFoods, servingsLabel } from '../lib/foods';
+import { FOODS, FoodItem, scaleFood, searchFoods, servingsLabel } from '../lib/foods';
 import { Button, C, Card, Chips, DateField, ErrorText, Field, H2, Loading, NumField, Row, Screen, Sub, s as ui } from '../components/ui';
 
 export default function FoodEntry() {
@@ -27,6 +27,7 @@ export default function FoodEntry() {
   const [sel, setSel] = useState<FoodItem | null>(null);
   const [mult, setMult] = useState(1);
   const [grams, setGrams] = useState('');
+  const [showAll, setShowAll] = useState(false);
   const [added, setAdded] = useState('');
   const [error, setError] = useState('');
   // Quantity: the numbers typed are for `per` of `unit`; she ate `ate` of them.
@@ -140,7 +141,7 @@ export default function FoodEntry() {
           <Sub style={{ marginBottom: 8 }}>Tap a food, then pick how much. The numbers fill in for you and you can still change them.</Sub>
           <TextInput value={q} onChangeText={setQ} placeholder="Search, for example rice or egg" placeholderTextColor={C.sub} style={[ui.input, { marginBottom: 8 }]} autoCorrect={false} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {searchFoods(q).map((fd) => (
+            {searchFoods(q, showAll).map((fd) => (
               <Pressable
                 key={fd.id}
                 onPress={() => pick(fd)}
@@ -153,6 +154,9 @@ export default function FoodEntry() {
               </Pressable>
             ))}
           </View>
+          {!q.trim() ? (
+            <Button small kind="secondary" title={showAll ? 'Show fewer' : `Show all ${FOODS.length} foods`} onPress={() => setShowAll(!showAll)} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
+          ) : null}
           {sel ? (
             <View style={{ marginTop: 12 }}>
               <Text style={{ fontWeight: '700', color: C.text, marginBottom: 6 }}>How much {sel.name.toLowerCase()}? (1 = {sel.serving})</Text>
